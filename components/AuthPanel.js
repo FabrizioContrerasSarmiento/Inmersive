@@ -59,15 +59,15 @@ export default function AuthPanel({
     <section className="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <div className="auth-panel">
         <button className="auth-close" onClick={onClose} aria-label="Cerrar acceso">×</button>
-        <p className="kicker">IDENTIFICACIÓN / FIREBASE AUTH</p>
-        <h2 id="auth-title">IDENTIFICAR OPERADOR</h2>
+        <p className="kicker">REGISTRO DE VIAJEROS</p>
+        <h2 id="auth-title">TU NOMBRE EN EL CUENTO</h2>
 
         {user && !user.isAnonymous ? (
           <div className="auth-current">
-            <small>SESIÓN ACTIVA</small>
+            <small>VIAJERO DEL REINO</small>
             <strong>{user.displayName || user.email}</strong>
             <span>{user.email}</span>
-            <button onClick={handleGuest} disabled={authLoading}>CONTINUAR COMO INVITADO</button>
+            <button onClick={handleGuest} disabled={authLoading}>CONTINUAR COMO VIAJERO INVITADO</button>
           </div>
         ) : (
           <>
@@ -99,7 +99,7 @@ export default function AuthPanel({
 
             <div className="auth-separator"><span>O</span></div>
             <button className="auth-google" onClick={handleGoogle} disabled={authLoading}>CONTINUAR CON GOOGLE</button>
-            <p className="auth-note">El acceso como invitado utiliza una cuenta anónima de Firebase.</p>
+            <p className="auth-note">Como viajero invitado, tu recorrido se guarda con una cuenta anónima.</p>
           </>
         )}
 

@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "SEÑAL 88 — archivo transmedia",
-  description: "Boilerplate experimental con Next.js, Firebase y Three.js",
+  title: { default: "Shrek: Las páginas perdidas", template: "%s | Shrek: Las páginas perdidas" },
+  description: "Recorré un mapa encantado y recuperá tres páginas del Libro de los Cuentos. Una experiencia transmedia académica inspirada en Shrek.",
 };
 
 export default function RootLayout({ children }) {
