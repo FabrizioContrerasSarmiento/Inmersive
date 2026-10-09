@@ -8,8 +8,13 @@ import { useProgress } from "@/hooks/useProgress";
 import AuthPanel from "@/components/AuthPanel";
 import ThreeArtifact from "@/components/ThreeArtifact";
 import BookScene from "@/components/BookScene";
+import RealmMap from "@/components/RealmMap";
 
-const navigation = [["/", "Portada", "portada"], ["/prologo", "Prólogo", "prologo"], ["/mapa", "Mapa", "mapa"], ["/coleccion", "Colección", "coleccion"], ["/final", "Final", "final"]];
+const passages = [
+  ["El libro roto", "Anoche, tres páginas escaparon del Libro de los Cuentos. Con ellas desapareció el final del reino."],
+  ["La tinta recuerda", "Una cebolla, un decreto y un espejo guardan sus palabras. El mapa conserva el primer rastro, entre las raíces del pantano."],
+  ["Tu lugar en el cuento", "Recuperá cada página. Dejá que el mapa te muestre el siguiente camino. Al reunirlas, el final volverá a abrirse."],
+];
 
 export default function Experience({ initialChapterId = null, view = "portada" }) {
   const router = useRouter();
@@ -18,12 +23,15 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   const [resetError, setResetError] = useState("");
   const [resetting, setResetting] = useState(false);
   const [bookOpened, setBookOpened] = useState(false);
+  const [leaf, setLeaf] = useState(0);
   const { authError, authLoading, authUser, continueAsGuest, discovered, discover, firebaseConfigured, ready, reset, signInWithGoogle, submitEmail, syncState } = useProgress();
-  const chapter = chapters.find((item) => item.id === initialChapterId);
+  const chapterIndex = chapters.findIndex((item) => item.id === initialChapterId);
+  const chapter = chapters[chapterIndex];
   const currentView = chapter ? "chapter" : view;
-  const discoveredCount = chapters.filter((item) => discovered.has(item.clueId)).length;
-  const complete = discoveredCount === chapters.length;
+  const complete = chapters.every((item) => discovered.has(item.clueId));
   const isDiscovered = chapter ? discovered.has(chapter.clueId) : false;
+  const chapterUnlocked = chapterIndex <= 0 || isDiscovered || discovered.has(chapters[chapterIndex - 1].clueId);
+  const selected = chapters[leaf];
 
   useEffect(() => {
     if (!flash) return;
@@ -32,7 +40,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   }, [flash]);
 
   function handleDiscover() {
-    if (!chapter || isDiscovered) return;
+    if (!chapter || isDiscovered || !chapterUnlocked) return;
     discover(chapter.clueId);
     setFlash(true);
   }
@@ -40,72 +48,73 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   async function handleReset() {
     setResetting(true);
     setResetError("");
-    try {
-      await reset();
-      router.push("/mapa");
-    } catch {
-      setResetError("Las páginas se reiniciaron en este dispositivo, pero el guardado remoto no pudo actualizarse. Intentá nuevamente cuando vuelva la conexión.");
-    } finally {
-      setResetting(false);
-    }
+    try { await reset(); router.push("/mapa"); }
+    catch { setResetError("Las huellas locales se borraron. El guardado remoto no pudo actualizarse; intentá nuevamente."); }
+    finally { setResetting(false); }
   }
 
-  if (!ready) return <main className="loading" role="status">Abriendo el Libro de los Cuentos…</main>;
+  if (!ready) return <main className="loading" role="status">La tinta despierta…</main>;
 
   return (
-    <div className={`experience ${flash ? "is-flashing" : ""}`}>
-      <header className="topbar">
-        <Link className="brand" href="/" aria-label="Shrek: Las páginas perdidas, portada">Shrek<span>Las páginas perdidas</span></Link>
-        <nav className="main-nav" aria-label="Recorrido del libro">
-          {navigation.map(([href, label, destination]) => <Link key={href} href={href} aria-current={currentView === destination ? "page" : undefined}>{label}{destination === "final" && !complete ? " · Bloqueado" : ""}</Link>)}
-        </nav>
-        <div className="status"><span>{discoveredCount}/{chapters.length} páginas</span><span>{syncState === "cloud" ? "Guardado en la nube" : "Guardado local"}</span>{firebaseConfigured && <button className="auth-trigger" onClick={() => setAuthOpen(true)}>{authUser?.isAnonymous ? "Viajero invitado" : authUser?.displayName || authUser?.email || "Identificarse"}</button>}</div>
-      </header>
-      <main className="page-content">
-        {currentView === "portada" && <section className="intro book-intro">
-          <div className="book-intro-copy">
-            <p className="kicker">Un cuento fuera de sus márgenes</p>
-            <h1>Shrek<span>Las páginas perdidas</span></h1>
-            <p className="intro-copy">El Libro de los Cuentos del reino perdió tres páginas y la persona usuaria debe recuperarlas mediante un mapa encantado para restaurar o reescribir el final del relato.</p>
-            <p className="microcopy">Tres lugares. Tres páginas. Un final por encontrar.</p>
-            <Link className="text-link" href="/mapa">Ya conozco la historia · Ir al mapa</Link>
-          </div>
-          <div className="book-intro-piece">
-            <BookScene onOpened={setBookOpened} />
-            <button className="button book-continue" disabled={!bookOpened} onClick={() => router.push("/prologo")}>Entrar al prólogo</button>
-          </div>
-        </section>}
-        {currentView === "prologo" && <section className="paper story-page">
-          <p className="kicker">Prólogo · El libro roto</p><h1>Érase una vez un final que desapareció.</h1>
-          <p>El Libro de los Cuentos mantenía unidos los relatos del reino. Una noche, tres páginas se desprendieron de su encuadernación. Desde entonces, los caminos se confunden y ninguna historia logra llegar a su última palabra.</p>
-          <p>Un mapa encantado conserva sus rastros: el pantano, Duloc y el castillo. En cada destino, un objeto guarda una página perdida. Tu tarea es encontrarlo y reunir sus palabras.</p>
-          <ol className="journey-steps"><li>Elegí un destino en el mapa.</li><li>Inspeccioná su vestigio y recuperá una página.</li><li>Consultá tu colección. Las tres páginas abrirán el cierre del relato.</li></ol>
-          <p>¿Restaurar lo que estaba escrito o imaginar un cuento donde cada criatura elija su lugar? Esa pregunta te acompañará hasta el final.</p><Link className="button" href="/mapa">Desplegar el mapa →</Link>
-        </section>}
-        {currentView === "mapa" && <section className="realm-page">
-          <div className="page-heading"><p className="kicker">Cartografía de los cuentos</p><h1>El mapa encantado</h1><p>Seguí los rastros en el orden que prefieras. Cada destino guarda una página.</p></div>
-          <div className="realm-map paper"><span className="compass" aria-hidden="true">N<br />✦</span><div className="destination-grid">{chapters.map((item) => <Link className={`destination destination-${item.id}`} key={item.id} href={`/archivo/${item.id}`}><span className="destination-mark" aria-hidden="true">{item.number}</span><span className="kicker">Destino {item.number}</span><h2>{item.label}</h2><p>{item.eyebrow.split(" · ")[1]}</p><span className="destination-state">{discovered.has(item.clueId) ? "◆ Página recuperada" : "◇ Explorar destino"}</span></Link>)}</div><p className="map-note">Del barro a las torres, ningún camino cuenta toda la historia.</p></div>
-          <Link className="text-link" href="/coleccion">Ver las páginas reunidas →</Link>
-        </section>}
-        {currentView === "chapter" && <section className="chapter-layout" style={{ "--signal": chapter.color }}>
-          <nav className="chapter-nav" aria-label="Destinos del reino"><Link className="back-link" href="/mapa">← Volver al mapa</Link>{chapters.map((item) => <Link key={item.id} href={`/archivo/${item.id}`} aria-current={item.id === chapter.id ? "page" : undefined}><b>{item.number}</b><span>{item.label}</span><i aria-label={discovered.has(item.clueId) ? "Página recuperada" : "Página pendiente"}>{discovered.has(item.clueId) ? "◆" : "◇"}</i></Link>)}</nav>
-          <div className="narrative paper"><p className="kicker">{chapter.eyebrow}</p><h1>{chapter.title}</h1><p className="chapter-copy">{chapter.copy}</p><div className={`clue-card ${isDiscovered ? "found" : ""}`} aria-live="polite"><small>{isDiscovered ? "Página recuperada" : "Página por recuperar"}</small><strong>{chapter.clueLabel}</strong></div>{isDiscovered && <Link className="text-link" href="/coleccion">Ver la página en la colección →</Link>}</div>
-          <div className="artifact-panel"><ThreeArtifact key={chapter.id} chapter={chapter} discovered={isDiscovered} onDiscover={handleDiscover} /><div className="artifact-caption"><span>Vestigio de {chapter.label}</span><p>{isDiscovered ? "Sus palabras vuelven al libro." : chapter.instruction}</p>{!isDiscovered && <button onClick={handleDiscover}>Recuperar página</button>}</div></div>
-        </section>}
-        {currentView === "coleccion" && <section className="realm-page">
-          <div className="page-heading"><p className="kicker">Inventario del viaje</p><h1>Las páginas recuperadas</h1><p>{discoveredCount} de {chapters.length} páginas han vuelto al Libro de los Cuentos.</p></div>
-          <div className="collection-grid">{chapters.map((item) => {
-            const found = discovered.has(item.clueId);
-            return <article className={`paper collection-card ${found ? "found" : "pending"}`} key={item.id}><p className="kicker">Página {item.number} · {item.label}</p><span className="collection-mark" aria-hidden="true">{found ? "◆" : "◇"}</span><h2>{item.clueLabel}</h2><p>{found ? item.title : "Esta página todavía espera en su destino."}</p><span className="badge">{found ? "Recuperada" : "Pendiente"}</span><Link className="text-link" href={`/archivo/${item.id}`}>{found ? "Volver al lugar" : "Buscar la página"} →</Link></article>;
-          })}</div><div className="page-actions"><Link className="button" href={complete ? "/final" : "/mapa"}>{complete ? "Leer el cierre del relato" : "Seguir explorando"} →</Link><button className="reset-progress" onClick={handleReset} disabled={resetting}>{resetting ? "Reiniciando…" : "Reiniciar el recorrido"}</button></div>{resetError && <p className="error-message" role="alert">{resetError}</p>}
-        </section>}
-        {currentView === "final" && <section className="paper story-page ending" aria-labelledby="ending-title">
-          <p className="kicker">{complete ? "Epílogo · El libro reunido" : "El último capítulo está sellado"}</p><h1 id="ending-title">{complete ? "Ningún cuento tiene una sola voz." : "Todavía faltan palabras."}</h1>
-          {complete ? <><p>La cebolla encantada, el pergamino real y el fragmento del espejo mágico han devuelto las tres páginas al libro. El reino vuelve a tener una historia completa.</p><p>Entre sus líneas queda una posibilidad: restaurar el final conocido o imaginar otro donde la apariencia, los decretos y los reflejos no decidan quién merece ser protagonista.</p><blockquote>Y quienes habían vivido al margen encontraron espacio para contar su propia historia.</blockquote><p className="microcopy">El libro queda abierto a un nuevo relato.</p><Link className="button" href="/coleccion">Volver a las páginas →</Link></> : <><p>El Libro de los Cuentos necesita sus tres páginas para revelar el cierre. Recuperaste {discoveredCount} de {chapters.length}.</p><ul className="missing-pages">{chapters.filter((item) => !discovered.has(item.clueId)).map((item) => <li key={item.id}><Link href={`/archivo/${item.id}`}>{item.clueLabel} · {item.label} →</Link></li>)}</ul><Link className="button" href="/mapa">Regresar al mapa →</Link></>}
-        </section>}
-      </main>
-      <footer className="footer-bar"><span>UMAI · Programación III · Experiencia transmedia académica</span><span>Inspirada en Shrek · DreamWorks Animation. Relato y gráficos propios; sin recursos extraídos de la película.</span></footer>
+    <main className={`experience state-${currentView} ${flash ? "is-flashing" : ""}`}>
+      <div className="atmosphere" aria-hidden="true" />
+      {currentView !== "portada" && <>
+        <Link className="margin-link return-map" href={currentView === "mapa" ? "/" : "/mapa"}>{currentView === "mapa" ? "← Cerrar el atlas" : "← Volver al mapa"}</Link>
+        <Link className="page-seals" href="/coleccion" aria-label={`Colección: ${chapters.filter((item) => discovered.has(item.clueId)).length} de 3 páginas recuperadas`}>
+          {chapters.map((item) => <span key={item.id} className={discovered.has(item.clueId) ? "recovered" : ""} aria-hidden="true">{item.number}</span>)}
+        </Link>
+        <span className="save-mark" title={syncState === "cloud" ? "Progreso guardado en la nube" : "Progreso guardado en este dispositivo"}>{syncState === "cloud" ? "✧ Memoria del reino" : "◇ Memoria local"}</span>
+        {firebaseConfigured && <button className="traveler-seal" onClick={() => setAuthOpen(true)} aria-label={`Registro de viajeros: ${authUser?.displayName || authUser?.email || "invitado"}`}>Tu sello</button>}
+      </>}
+
+      {currentView === "portada" && <section className="threshold" aria-labelledby="book-title">
+        <h1 id="book-title" className="ambient-title">Shrek <span>Las páginas perdidas</span></h1>
+        <BookScene onOpened={setBookOpened} />
+        {bookOpened && <Link className="page-bookmark" href="/prologo">Entrar al prólogo <span aria-hidden="true">↗</span></Link>}
+      </section>}
+
+      {currentView === "prologo" && <section className="manuscript prologue" aria-label="Prólogo">
+        <div className="binding" aria-hidden="true" />
+        <div className="illuminated-leaf" aria-hidden="true"><span className="ornament">✦</span><span className="initial-letter">{["É", "T", "V"][leaf]}</span><span className="ink-whisper">Había una vez…</span><span className="torn-edge" /></div>
+        <div className="reading-leaf" key={leaf}>
+          <span className="folio">Prólogo · {leaf + 1} / 3</span>
+          <h1>{passages[leaf][0]}</h1><p className="story-line">{passages[leaf][1]}</p>
+          <div className="page-turns">{leaf > 0 && <button onClick={() => setLeaf(leaf - 1)} aria-label="Página anterior">←</button>}{leaf < 2 ? <button onClick={() => setLeaf(leaf + 1)}>Pasar la página →</button> : <Link href="/mapa">Desplegar el mapa →</Link>}</div>
+          <span className="page-number" aria-hidden="true">{["i", "ii", "iii"][leaf]}</span>
+        </div>
+      </section>}
+
+      {currentView === "mapa" && <RealmMap discovered={discovered} />}
+
+      {currentView === "chapter" && (chapterUnlocked ? <section className={`chapter-chamber chamber-${chapter.id}`} style={{ "--signal": chapter.color }}>
+        <div className="chapter-inscription"><span className="folio">{chapter.label} · Página {chapter.number}</span><h1>{chapter.title}</h1></div>
+        <div className="artifact-world"><ThreeArtifact key={chapter.id} chapter={chapter} discovered={isDiscovered} onDiscover={handleDiscover} /></div>
+        <div className="artifact-whisper" aria-live="polite"><p>{isDiscovered ? `${chapter.clueLabel}. Sus palabras vuelven al libro.` : `Una ${chapter.id === "pantano" ? "cebolla guarda un secreto" : chapter.id === "duloc" ? "orden real oculta una voz" : "grieta revela otro destino"}.`}</p>{isDiscovered ? <Link className="ink-action" href="/mapa">El mapa revela un camino →</Link> : <button className="paper-tag" onClick={handleDiscover}>Recuperar página</button>}</div>
+        <details className="field-note"><summary>Leer la inscripción</summary><p>{chapter.copy}</p></details>
+      </section> : <section className="sealed-leaf"><span className="wax-seal" aria-hidden="true">×</span><span className="folio">{chapter.label}</span><h1>El camino aún no tiene tinta.</h1><p>Recuperá {chapters[chapterIndex - 1].clueLabel.toLowerCase()} para revelar este destino.</p><Link className="ink-action" href="/mapa">Consultar el mapa →</Link></section>)}
+
+      {currentView === "coleccion" && <section className="manuscript collection-book" aria-label="Colección de páginas">
+        <div className="binding" aria-hidden="true" />
+        <div className="illuminated-leaf" aria-hidden="true"><span className="ornament">{discovered.has(selected.clueId) ? "✦" : "◇"}</span><span className="relic-glyph">{["❧", "§", "◈"][leaf]}</span><span className="ink-whisper">{discovered.has(selected.clueId) ? "La tinta ha vuelto" : "Aquí falta una voz"}</span></div>
+        <div className="reading-leaf" key={selected.id}>
+          <span className="folio">{selected.label} · Página {selected.number}</span><h1>{selected.clueLabel}</h1>
+          <p className="story-line">{discovered.has(selected.clueId) ? selected.title : "Sólo queda la marca de una página arrancada."}</p>
+          <Link className="ink-action" href={discovered.has(selected.clueId) ? `/archivo/${selected.id}` : "/mapa"}>{discovered.has(selected.clueId) ? "Volver al recuerdo" : "Buscar su rastro"} →</Link>
+          <div className="page-turns"><button disabled={leaf === 0} onClick={() => setLeaf(leaf - 1)} aria-label="Página anterior">←</button><span>{leaf + 1} / 3</span><button disabled={leaf === 2} onClick={() => setLeaf(leaf + 1)} aria-label="Página siguiente">→</button></div>
+          {complete && <Link className="ink-action" href="/final">Romper el sello del final →</Link>}
+          <details className="colophon"><summary>Notas al margen</summary><p>Experiencia académica · UMAI. Inspirada en Shrek, DreamWorks Animation. Relato y gráficos propios.</p><button onClick={handleReset} disabled={resetting}>{resetting ? "Borrando…" : "Borrar las huellas del viaje"}</button></details>
+          {resetError && <p role="alert">{resetError}</p>}
+        </div>
+      </section>}
+
+      {currentView === "final" && <section className="sealed-leaf ending">
+        <span className={`wax-seal ${complete ? "broken" : ""}`} aria-hidden="true">{complete ? "✦" : "×"}</span><span className="folio">{complete ? "Epílogo" : "El último sello"}</span>
+        <h1>{complete ? "Ningún cuento tiene una sola voz." : "Todavía faltan palabras."}</h1>
+        <p>{complete ? "Las tres páginas regresaron. Y quienes habían vivido al margen encontraron espacio para contar su propia historia." : "Tres páginas abren este sello. El mapa todavía guarda sus rastros."}</p>
+        {complete && <p className="last-line">El final conocido puede restaurarse. Otro aún puede escribirse.</p>}
+        <Link className="ink-action" href={complete ? "/coleccion" : "/mapa"}>{complete ? "Volver a las páginas" : "Seguir los rastros"} →</Link>
+      </section>}
       {authOpen && <AuthPanel authError={authError} authLoading={authLoading} onClose={() => setAuthOpen(false)} onContinueAsGuest={continueAsGuest} onGoogle={signInWithGoogle} onSubmitEmail={submitEmail} user={authUser} />}
-    </div>
+    </main>
   );
 }

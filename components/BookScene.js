@@ -40,12 +40,39 @@ function makeBookTexture(kind) {
     ctx.fillText("una página", 288, 375);
     ctx.font = "italic 19px Georgia, serif";
     ctx.fillText("El cuento te necesita.", 288, 460);
+    ctx.font = "20px Georgia, serif";
+    ctx.fillText("Tres páginas huyeron.", 288, 590);
+    ctx.fillText("El reino perdió su final.", 288, 625);
     ctx.setLineDash([]);
     ctx.font = "18px Georgia, serif";
     ctx.fillText("I", 256, 684);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function makeTableTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#30251b";
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2200; i += 1) {
+    ctx.strokeStyle = i % 2 ? "rgba(150,107,57,.12)" : "rgba(0,0,0,.12)";
+    const y = Math.random() * 512;
+    const x = Math.random() * 512;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + 35, y - 3, x + 80, y + 3, x + 180, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#0c0c08";
+  for (const y of [0, 128, 256, 384]) ctx.fillRect(0, y, 512, 3);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(6, 6);
   return texture;
 }
 
@@ -179,9 +206,22 @@ export default function BookScene({ onOpened }) {
     const gold = new THREE.MeshStandardMaterial({ color: "#d8b35f", roughness: 0.34, metalness: 0.68, emissive: "#bc8a2e", emissiveIntensity: 0.08 });
     const parchment = new THREE.MeshStandardMaterial({ color: "#e6d1a0", roughness: 0.93 });
     const pageEdge = new THREE.MeshStandardMaterial({ color: "#c2ab7b", roughness: 1 });
-    const textures = [makeBookTexture("cover"), makeBookTexture("page")];
+    const textures = [makeBookTexture("cover"), makeBookTexture("page"), makeTableTexture()];
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(35, 35), new THREE.MeshStandardMaterial({ map: textures[2], color: "#625c48", roughness: 1 }));
+    table.position.z = -0.95;
+    scene.add(table);
+    const pageGlow = new THREE.Mesh(new THREE.PlaneGeometry(7, 6), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { strength: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec2 vUv; uniform float strength;
+        void main() { float a = pow(max(0.0, 1.0 - length((vUv - 0.5) * 2.0)), 3.0);
+          gl_FragColor = vec4(1.0, 0.65, 0.18, a * strength); }`,
+    }));
+    pageGlow.position.z = -0.7;
+    scene.add(pageGlow);
     const coverPrint = new THREE.MeshStandardMaterial({ map: textures[0], roughness: 0.86 });
-    const pagePrint = new THREE.MeshStandardMaterial({ map: textures[1], roughness: 0.95 });
+    const pagePrint = new THREE.MeshStandardMaterial({ map: textures[1], roughness: 0.95, emissive: "#b57c26", emissiveIntensity: 0 });
     const lining = new THREE.MeshStandardMaterial({ color: "#b8a170", roughness: 1 });
     const ribbonMaterial = new THREE.MeshStandardMaterial({ color: "#693c2d", roughness: 1 });
 
@@ -284,7 +324,13 @@ export default function BookScene({ onOpened }) {
       if (requested) progress = reducedMotion ? 1 : Math.min(1, progress + delta / 1.35);
       const eased = progress * progress * (3 - 2 * progress);
       hinge.rotation.y = -Math.PI * 0.88 * eased;
-      book.position.set(eased * 0.96, reducedMotion ? 0 : Math.sin(elapsed * 0.8) * 0.055, 0);
+      // Portrait framing follows the surviving page rather than shrinking the spread.
+      const portrait = camera.aspect < 0.95;
+      book.scale.x = Math.min(1, camera.aspect / 0.68);
+      book.position.set(portrait ? 0 : eased * 0.96, reducedMotion ? 0 : Math.sin(elapsed * 0.8) * 0.035, 0);
+      camera.position.z = portrait ? 5.9 : 5.9 + eased * Math.max(0, 2.4 / (Math.tan(THREE.MathUtils.degToRad(19)) * camera.aspect) - 5.9);
+      pageGlow.material.uniforms.strength.value = eased * 0.5;
+      pagePrint.emissiveIntensity = eased * 0.16;
       book.rotation.set(-0.22 + eased * 0.1, -0.48 + eased * 0.42, reducedMotion ? -0.04 : -0.04 + Math.sin(elapsed * 0.5) * 0.012);
       leather.emissiveIntensity = hovered && !requested ? 0.18 : 0;
       gold.emissiveIntensity = hovered && !requested ? 0.35 : 0.08;
@@ -303,8 +349,8 @@ export default function BookScene({ onOpened }) {
       dustMaterial.uniforms.pixelRatio.value = ratio;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      // Keep the entire open spread in frame, including on narrow phones.
-      camera.position.set(0, 0.05, Math.max(6.8, 2.8 / (Math.tan(THREE.MathUtils.degToRad(19)) * camera.aspect)));
+      // The initial cover fills roughly eighty percent of the viewport height.
+      camera.position.set(0, 0.05, 5.9);
       camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
       schedule();
@@ -390,7 +436,7 @@ export default function BookScene({ onOpened }) {
     <div className="book-scene" data-book-state={phase}>
       <div ref={mountRef} className="book-stage" role="img" aria-label={phase === "open" ? "El Libro de los Cuentos abierto: una hoja rasgada revela una página perdida." : "Libro de cuero verde oscuro, páginas de pergamino y adornos dorados."} />
       {renderError && <p className="book-fallback">La vista encantada no está disponible. Podés abrir el libro con el botón.</p>}
-      <p className="book-caption" role="status">{phase === "open" ? "Una hoja rasgada. Un espacio vacío. La historia está incompleta." : phase === "opening" ? "El libro revela su secreto…" : "Tocá el libro y descubrí qué falta entre sus páginas."}</p>
+      <p className="book-caption" role="status">{phase === "open" ? "Tres páginas huyeron. El reino perdió su final." : phase === "opening" ? "El libro revela su secreto…" : "Tocá el libro para comenzar"}</p>
       <div className="book-controls">
         <button className="book-open-button" disabled={phase !== "closed"} onClick={() => controllerRef.current?.open()}>{phase === "closed" ? "Abrir el libro" : phase === "opening" ? "Abriendo el libro…" : "Libro abierto"}</button>
         <button className="book-sound-button" aria-pressed={soundEnabled} onClick={() => controllerRef.current?.toggleSound(!soundEnabled)}>{soundEnabled ? "Desactivar sonido" : "Activar sonido"}</button>
