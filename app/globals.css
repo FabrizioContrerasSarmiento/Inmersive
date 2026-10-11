@@ -1,9 +1,11 @@
 :root { --ink: #e9dfc3; --muted: #b8af95; --gold: #d6b770; --line: #be9d565c; --paper: #d9c396; --paper-ink: #3d3423; --black: #101810; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--black); color: var(--ink); }
-body, button, input { font-family: Georgia, 'Times New Roman', serif; }
+body, input { font-family: var(--font-fell), Georgia, serif; }
+button, .folio, .margin-link, .page-seals, .save-mark, .traveler-seal, .map-destination, .map-index summary, .page-help { font-family: var(--font-marcellus), Georgia, serif; }
+h1, h2, .initial-letter { font-family: var(--font-uncial), Georgia, serif; }
 a { color: inherit; text-underline-offset: 5px; }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; font-family: var(--font-marcellus), Georgia, serif; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: .5; }
 a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -15,7 +17,7 @@ p { line-height: 1.65; }
 .atmosphere::after { content: ''; position: absolute; inset: -10%; background: radial-gradient(ellipse at 10% 80%, #c7d1b114, transparent 35%), radial-gradient(ellipse at 80% 55%, #bac3a10c, transparent 45%); filter: blur(22px); animation: mist 24s ease-in-out infinite alternate; }
 @keyframes mist { to { transform: translate(4%, -3%); } }
 .loading { height: 100svh; display: grid; place-items: center; color: var(--gold); font-style: italic; }
-.folio { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .2em; }
+.folio { display: block; font-size: 12px; letter-spacing: .01em; }
 .margin-link, .page-seals, .save-mark, .traveler-seal { position: absolute; z-index: 15; }
 .margin-link { top: max(25px, env(safe-area-inset-top)); left: 30px; font-size: 13px; text-decoration: none; color: var(--gold); }
 .page-seals { right: 30px; top: 20px; display: flex; gap: 8px; text-decoration: none; }
@@ -24,16 +26,14 @@ p { line-height: 1.65; }
 .save-mark { left: 28px; bottom: 18px; font-size: 10px; color: #b9b298; letter-spacing: .07em; }
 .traveler-seal { right: 24px; bottom: 14px; background: #6e352d; border: 1px solid #b58763; border-radius: 50%; width: 52px; height: 52px; font-size: 11px; }
 .threshold, .book-scene, .book-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ambient-title { position: absolute; z-index: 8; top: max(20px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; text-align: center; font-size: 15px; letter-spacing: .14em; color: #dacb9b; text-shadow: 0 2px 6px #000; white-space: nowrap; }
-.ambient-title span { display: block; margin-top: 5px; font-size: 10px; text-transform: uppercase; letter-spacing: .22em; }
+.ambient-title { position: absolute; z-index: 8; top: max(20px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; text-align: center; font-size: 17px; letter-spacing: 0; color: #dacb9b; text-shadow: 0 2px 6px #000; white-space: nowrap; }
+.ambient-title span { display: block; margin-top: 5px; font-size: 12px; letter-spacing: 0; }
 .book-stage canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
 .book-caption { position: absolute; z-index: 8; bottom: 25px; left: 50%; transform: translateX(-50%); margin: 0; width: min(60%, 420px); text-align: center; font-size: 14px; font-style: italic; color: #e5d6b1; text-shadow: 0 2px 8px #000; pointer-events: none; }
 .book-controls { position: absolute; z-index: 10; inset: auto 24px 20px; display: flex; justify-content: space-between; pointer-events: none; }
 .book-controls button { pointer-events: auto; font-size: 11px; padding: 10px 12px; }
 .book-open-button, .paper-tag { border: 0; color: #3a3020; background: linear-gradient(100deg, #b39b6a, #e2cda0 55%, #bda574); box-shadow: 0 3px 12px #0006; clip-path: polygon(3% 5%, 99% 0, 97% 93%, 0 100%, 2% 56%); }
 .book-open-button { transform: rotate(-3deg); }
-.book-sound-button { border: 0; color: var(--gold); background: #16170e9c; border-radius: 50%; }
-.book-sound-button[aria-pressed='true'] { color: #f1d197; box-shadow: 0 0 20px #ddb05f22; }
 .book-scene[data-book-state='open'] .book-open-button { visibility: hidden; }
 .book-scene[data-book-state='open'] .book-caption { bottom: 25px; }
 .book-fallback { position: absolute; top: 45%; left: 20%; right: 20%; text-align: center; color: var(--gold); }
@@ -53,7 +53,7 @@ p { line-height: 1.65; }
 .ink-whisper { font-size: 15px; font-style: italic; color: #7b6542; }
 .torn-edge { position: absolute; right: -20px; top: 0; bottom: 0; width: 35px; background: #b7a079; clip-path: polygon(0 0,100% 0,50% 8%,90% 15%,30% 22%,80% 32%,30% 40%,90% 52%,20% 65%,90% 75%,40% 85%,100% 100%,0 100%); opacity: .55; }
 .reading-leaf { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding: clamp(24px, 5vw, 80px); overflow-y: auto; animation: reveal .5s ease-out; }
-.reading-leaf h1 { font-size: clamp(28px, 3.5vw, 52px); margin: 28px 0 12px; line-height: 1.1; letter-spacing: -.025em; }
+.reading-leaf h1 { font-size: clamp(24px, 2.7vw, 38px); margin: 28px 0 12px; line-height: 1.1; letter-spacing: -.025em; }
 .story-line { font-size: clamp(17px, 1.7vw, 23px); line-height: 1.7; }
 .story-line::first-letter { font-size: 1.6em; color: #49603b; }
 .page-turns { display: flex; align-items: center; gap: 24px; margin-top: 25px; }
@@ -74,7 +74,7 @@ p { line-height: 1.65; }
 .enchanted-map::before { content: ''; position: absolute; inset: 15px; border: 1px solid #8b704566; outline: 1px solid #8b704544; outline-offset: 5px; pointer-events: none; }
 .enchanted-map::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 49.7%, #73573820 50%, transparent 50.6%), linear-gradient(0deg, transparent 49.6%, #73573815 50%, transparent 50.7%); }
 .map-inscription { position: absolute; top: 12%; left: 9%; z-index: 3; max-width: 50%; }
-.map-inscription h1 { margin: 8px 0; font-size: clamp(26px, 4vw, 52px); font-style: italic; }
+.map-inscription h1 { margin: 8px 0; font-size: clamp(23px, 3vw, 39px); }
 .map-inscription p { margin: 0; font-size: 13px; }
 .map-drawing { position: absolute; inset: 0; width: 100%; height: 100%; color: #5b6340; }
 .terrain { stroke: #6f765650; fill: none; stroke-width: 1.3; }
@@ -87,40 +87,26 @@ p { line-height: 1.65; }
 .place-pantano { left: 24%; top: 66%; }
 .place-duloc { left: 58%; top: 43%; }
 .place-castillo { left: 81%; top: 23%; }
-.map-destination { display: flex; flex-direction: column; align-items: center; width: 180px; padding: 8px; color: #332b1c; text-decoration: none; background: none; border: 0; font-size: clamp(20px, 2.4vw, 33px); text-shadow: 0 1px #efdfb6; }
+.map-destination { display: flex; flex-direction: column; align-items: center; width: 180px; padding: 8px; color: #332b1c; text-decoration: none; background: none; border: 0; font-size: clamp(17px, 1.8vw, 26px); text-shadow: 0 1px #efdfb6; }
 .map-pin { width: 40px; height: 40px; border: 1px solid #8d713d; border-radius: 50%; display: grid; place-items: center; font-size: 25px; background: #e5d4aa; box-shadow: 0 0 0 5px #7e633119; margin-bottom: 5px; }
 .map-destination small { font-size: 11px; margin-top: 6px; max-width: 140px; line-height: 1.4; }
 .is-revealed .map-pin { color: #40552a; box-shadow: 0 0 0 5px #c4a15330, 0 0 30px #fff1a56e; }
 .is-sealed .map-destination { opacity: .65; }
-.is-sealed .map-pin { background: #867758; color: #e2d2ad; }
-.map-destination:hover:not(:disabled) .map-pin { background: #f0dfb0; transform: scale(1.08); }
+.is-sealed .map-pin { background: #793f31; color: #e2c08b; border: 3px double #ab7753; border-radius: 48% 52% 43% 50%; box-shadow: 2px 3px 4px #49301944; }
+.is-sealed .map-destination { cursor: not-allowed; }
+.map-destination:hover:not([aria-disabled]) .map-pin { background: #f0dfb0; transform: scale(1.08); }
 .map-compass { position: absolute; right: 10%; bottom: 14%; text-align: center; font-size: 55px; line-height: .9; color: #6f5937; }
 .map-compass small { font-size: 12px; }
 .map-motto { position: absolute; left: 7%; bottom: 10%; font-style: italic; font-size: 14px; color: #685237; }
 .map-ending { position: absolute; left: 49%; bottom: 10%; transform: translateX(-50%); font-style: italic; font-size: 14px; text-align: center; text-decoration: none; }
 .map-ending span { display: block; font-size: 38px; }
-/* Chapter artifacts remain in their own Three.js scene. */
-.chapter-chamber, .artifact-world { position: absolute; inset: 0; }
-.chapter-chamber { background: radial-gradient(ellipse at 60% 55%, color-mix(in srgb, var(--signal) 14%, transparent), transparent 65%); }
-.artifact-world { left: 23%; }
-.three-stage, .three-stage canvas { display: block; width: 100%; height: 100%; }
-.chapter-inscription { position: absolute; z-index: 7; top: 24%; left: 7%; width: 28%; pointer-events: none; }
-.chapter-inscription h1 { font-size: clamp(30px, 4vw, 60px); line-height: 1.12; }
-.chapter-inscription .folio { color: var(--gold); }
-.artifact-whisper { position: absolute; z-index: 8; bottom: 10%; left: 40%; right: 12%; text-align: center; font-size: 16px; }
-.artifact-whisper p { margin-bottom: 14px; font-style: italic; }
-.paper-tag { padding: 13px 22px; font-size: 13px; transform: rotate(-2deg); }
-.field-note { position: absolute; z-index: 10; bottom: 13%; left: 7%; width: 26%; color: var(--muted); font-size: 13px; }
-.field-note summary { cursor: pointer; color: var(--gold); font-style: italic; }
-.field-note[open] { padding: 18px; background: #152016ee; max-height: 55%; overflow: auto; border-left: 1px solid var(--line); }
+.paper-tag { padding: 12px 20px; font-size: 13px; min-height: 44px; }
 .sealed-leaf { position: absolute; inset: 9% 18%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #433722; background: radial-gradient(ellipse, #ead7ac, #bea270); box-shadow: inset 0 0 70px #6b472652, 0 10px 60px #0008; padding: clamp(25px, 6vw, 90px); overflow-y: auto; }
-.sealed-leaf h1 { font-size: clamp(30px, 4vw, 56px); line-height: 1.12; margin: 22px 0 10px; }
+.sealed-leaf h1 { font-size: clamp(25px, 3vw, 40px); line-height: 1.12; margin: 22px 0 10px; }
 .sealed-leaf p { font-size: clamp(16px, 1.6vw, 21px); max-width: 540px; }
 .sealed-leaf .last-line { font-style: italic; font-size: 15px; }
 .wax-seal { display: grid; place-items: center; flex-shrink: 0; width: 74px; height: 74px; margin-bottom: 22px; border-radius: 48% 52% 43% 50%; border: 5px double #a46749; background: #713e2c; color: #d5ad78; box-shadow: 2px 4px 5px #0004; font-size: 38px; }
 .wax-seal.broken { background: #58643c; border-color: #869459; }
-.is-flashing::after { content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none; background: #d9c582; animation: flash .65s forwards; }
-@keyframes flash { from { opacity: .2; } to { opacity: 0; } }
 .auth-overlay { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 20px; background: #08100be8; overflow-y: auto; }
 .auth-panel { position: relative; width: min(460px, 100%); padding: 34px; border: 1px solid var(--gold); background: #172319; border-radius: 5px; }
 .auth-panel h2 { font-size: 28px; margin: 0 0 26px; }
@@ -160,26 +146,20 @@ p { line-height: 1.65; }
   .illuminated-leaf .ornament, .ink-whisper, .torn-edge { display: none; }
   .initial-letter, .relic-glyph { font-size: 280px; }
   .reading-leaf { height: 100%; padding: 35px 30px; }
-  .reading-leaf h1 { font-size: 36px; }
+  .reading-leaf h1 { font-size: 29px; }
   .story-line { font-size: 19px; }
   .page-turns { gap: 20px; }
   .page-turns button, .page-turns a, .ink-action { font-size: 14px; }
   .map-inscription { top: 12%; left: 8%; max-width: 68%; }
-  .map-inscription .folio { font-size: 8px; letter-spacing: .12em; }
-  .map-inscription h1 { font-size: 30px; }
+  .map-inscription .folio { font-size: 10px; letter-spacing: 0; }
+  .map-inscription h1 { font-size: 24px; }
   .map-inscription p { font-size: 11px; max-width: 180px; }
-  .map-destination { width: 120px; font-size: 23px; padding: 4px; }
+  .map-destination { width: 122px; font-size: 18px; padding: 4px; }
   .map-destination small { font-size: 10px; max-width: 112px; }
-  .place-castillo { top: 25%; left: 80%; }
+  .place-castillo { top: 29%; left: 78%; }
   .map-motto { display: none; }
   .map-ending { bottom: 10%; font-size: 12px; width: 180px; }
   .map-compass { right: 8%; bottom: 17%; font-size: 35px; }
-  .chapter-inscription { top: 13%; left: 8%; width: 84%; }
-  .chapter-inscription h1 { font-size: 32px; max-width: 310px; margin-top: 12px; }
-  .artifact-world { inset: 20% 0 10%; }
-  .artifact-whisper { left: 8%; right: 8%; bottom: 9%; font-size: 14px; }
-  .field-note { left: 8%; bottom: 4%; width: 80%; font-size: 12px; }
-  .field-note[open] { bottom: 7%; }
   .state-chapter .save-mark { display: none; }
   .sealed-leaf { inset: 10% 5% 8%; padding: 30px; }
 }
@@ -197,12 +177,103 @@ p { line-height: 1.65; }
   .map-inscription p, .map-motto { display: none; }
   .map-destination { font-size: 20px; }
   .map-pin { width: 28px; height: 28px; font-size: 20px; }
-  .chapter-inscription { top: 23%; width: 32%; }
-  .chapter-inscription h1 { font-size: 28px; }
-  .artifact-world { inset: 8% 0 0 25%; }
-  .artifact-whisper { left: 42%; bottom: 10%; }
-  .field-note { bottom: 14%; width: 28%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 .book-controls button, .page-turns button, .page-turns a { min-height: 44px; min-width: 44px; }
+
+/* Lettering stays selectable HTML; the canvas supplies leather and paper grain. */
+.book-lettering { position: absolute; z-index: 7; transform: translate(-50%, -50%) rotate(-3deg); pointer-events: none; text-align: center; line-height: 1.5; }
+.cover-lettering { width: min(32vw, 300px); color: #dec48b; text-shadow: 0 1px 2px #111; font-family: var(--font-uncial), serif; }
+.cover-lettering span { font-size: clamp(14px, 1.8vw, 25px); }
+.cover-lettering strong { display: block; font-size: clamp(30px, 4vw, 54px); font-weight: 400; }
+.cover-lettering em { display: block; font: italic clamp(16px, 1.8vw, 23px) var(--font-fell), serif; }
+.page-lettering { width: min(25vw, 220px); color: #574225; font-size: clamp(18px, 2.3vw, 30px); opacity: 0; }
+.page-lettering em { display: block; font-size: .65em; margin-top: 20px; }
+.book-scene:not([data-book-state='closed']) .cover-lettering { opacity: 0; }
+.book-scene[data-book-state='open'] .page-lettering { opacity: 1; }
+.book-lettering { transition: opacity .3s; }
+.prologue .reading-leaf { perspective: 900px; touch-action: pan-x; }
+.prologue { touch-action: pan-x; }
+.prologue-passage { transform-origin: left center; }
+.page-help { font-size: 11px; color: #6a5737; margin-top: 22px; }
+.map-ribbon { align-self: flex-start; margin-top: 20px; padding: 14px 24px 20px; background: #784632; color: #f4e0b2; text-decoration: none; clip-path: polygon(0 0,100% 0,100% 100%,50% 88%,0 100%); }
+.map-index { position: absolute; z-index: 12; bottom: 10%; left: 6%; width: min(260px, 32vw); font-size: 14px; }
+.map-index summary { padding: 12px 0; cursor: pointer; }
+.map-index[open] { padding: 16px; background: #ead8b2f5; box-shadow: 0 3px 20px #38251233; }
+.map-index ol { margin: 4px 0; padding-left: 20px; }
+.map-index li { margin: 14px 0; line-height: 1.4; }
+.map-roads .revealed { stroke-dasharray: none; }
+
+/* Each location has its own full-viewport world and a small, readable inscription. */
+.chapter-chamber, .chapter-world { position: absolute; inset: 0; }
+.chapter-world canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.chapter-chamber::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#080a085c, transparent 27%, transparent 65%, #060906d9); }
+.chapter-inscription { position: absolute; z-index: 7; top: 12%; left: 6%; pointer-events: none; max-width: 300px; }
+.chapter-inscription .folio { color: #d7bb7d; }
+.chapter-inscription h1 { font-size: clamp(23px, 2.8vw, 36px); margin: 10px 0; line-height: 1.35; text-shadow: 0 2px 8px #000; }
+.puzzle-parchment { position: absolute; z-index: 8; bottom: max(8%, 60px); left: 50%; transform: translateX(-50%); width: min(650px, 82%); text-align: center; color: #efdfbc; }
+.puzzle-message { font-size: clamp(16px, 1.6vw, 21px); line-height: 1.4; margin: 0 auto 12px; max-width: 550px; text-shadow: 0 2px 5px #000, 0 0 15px #000; }
+.puzzle-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 22px; }
+.symbol-controls, .mirror-controls { display: flex; align-items: center; gap: 18px; justify-content: center; }
+.symbol-seal { display: flex; flex-direction: column; align-items: center; border: 1px solid #bfa267; color: #e6c886; background: #35271eea; padding: 7px 15px; min-width: 66px; min-height: 60px; font-size: 12px; border-radius: 3px 2px 6px 2px; }
+.symbol-seal span { font-size: 23px; line-height: 1; margin-bottom: 4px; }
+.symbol-seal[aria-pressed='true'] { background: #bda266; color: #2a2719; box-shadow: 0 0 14px #d7b66c33; }
+.mirror-controls > span { font-size: 14px; font-variant-numeric: tabular-nums; }
+.next-trace { color: #e9ce94; font-size: 17px; }
+.puzzle-parchment[data-solved='true'] .symbol-controls, .puzzle-parchment[data-solved='true'] .mirror-controls, .puzzle-parchment[data-solved='true'] > .puzzle-controls > button { display: none; }
+.field-note { position: absolute; z-index: 16; bottom: 64px; left: 30px; max-width: 280px; font-size: 15px; color: var(--muted); }
+.field-note summary { cursor: pointer; padding: 12px 0; color: #ddc899; font-style: italic; }
+.field-note[open] { padding: 10px 18px; background: #1a2017f5; max-height: 65%; overflow-y: auto; border-left: 1px solid var(--gold); color: #e2d2b3; box-shadow: 0 5px 30px #0007; }
+.scene-fallback { position: absolute; top: 33%; left: 20%; right: 20%; text-align: center; color: #e5d09f; font-size: 20px; }
+.story-sound { position: fixed; z-index: 65; right: max(22px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); border: 1px solid #b3976555; border-radius: 45% 48% 44% 46%; background: #1b231be8; color: #dfc68c; padding: 9px 14px; min-height: 44px; font-size: 11px; }
+.story-sound[aria-pressed='true'] { border-color: #d6b770; }
+.traveler-seal { bottom: 73px; }
+.audio-unavailable { position: fixed; z-index: 66; right: 20px; bottom: 62px; width: 220px; padding: 10px; font-size: 13px; background: #172117; }
+.page-curtain { position: fixed; z-index: 90; inset: 0; display: flex; flex-direction: column; pointer-events: none; overflow: hidden; }
+.page-curtain > span { flex: 1; margin-bottom: -1px; transform: translateX(105%); background: repeating-linear-gradient(2deg, #603b1706 0 1px, transparent 1px 4px), radial-gradient(ellipse at 50% 70%, #e5d1a3, #b49a6c); box-shadow: inset 0 0 80px #6e4f345c; }
+.page-curtain > span:nth-child(2) { background-color: #c7ac7e; filter: brightness(.85); }
+.story-cursor { pointer-events: none; position: fixed; inset: 0; z-index: 100; }
+.cursor-ring { position: absolute; top: -17px; left: -17px; width: 34px; height: 34px; border: 1px solid #c9ab689c; border-radius: 50%; opacity: 0; }
+.cursor-ring span { position: absolute; top: 37px; left: 16px; font: 10px var(--font-marcellus), serif; color: #f1d18e; white-space: nowrap; text-shadow: 0 1px 5px #000; }
+.cursor-dot { position: absolute; top: -2px; left: -2px; width: 4px; height: 4px; border-radius: 50%; background: #eac77e; opacity: 0; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .story-cursor-active, .story-cursor-active * { cursor: none !important; } }
+.reward-feedback { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.reward-page { width: min(280px, 70vw); min-height: 230px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; text-align: center; padding: 30px; color: #534126; background: radial-gradient(#f1dfb4, #cbb17e); box-shadow: 0 0 70px #e1bb7255, 0 10px 45px #0008; border: 1px solid #a28852; clip-path: polygon(0 0,100% 0,100% 96%,91% 99%,80% 97%,68% 100%,58% 96%,44% 99%,31% 96%,20% 100%,10% 97%,0 100%); }
+.reward-page strong { font: 23px var(--font-uncial), serif; }
+.reward-page p { font-size: 17px; }
+.story-boundary { align-content: center; gap: 10px; font-size: 22px; }
+.story-boundary > span { font-size: 55px; }
+.story-boundary > p { margin: 0; }
+@media (max-width: 700px) {
+  .cover-lettering { width: 56vw; }
+  .cover-lettering span { font-size: 19px; }
+  .cover-lettering strong { font-size: 39px; }
+  .page-lettering { width: 42vw; font-size: 25px; }
+  .chapter-inscription { top: 11%; left: 8%; max-width: 84%; }
+  .chapter-inscription h1 { font-size: 25px; }
+  .puzzle-parchment { width: 90%; bottom: 13%; }
+  .puzzle-message { font-size: 17px; max-width: 350px; }
+  .field-note { left: 18px; bottom: 52px; max-width: calc(100% - 36px); font-size: 13px; }
+  .field-note[open] { bottom: 70px; }
+  .symbol-controls { gap: 16px; }
+  .mirror-controls { gap: 12px; }
+  .mirror-controls .paper-tag { padding: 10px 16px; }
+  .map-index { bottom: 17%; left: 7%; width: 47%; font-size: 12px; }
+  .map-index[open] { width: 82%; }
+  .map-ending { bottom: 8%; }
+  .story-sound { right: 13px; bottom: 10px; font-size: 10px; padding: 8px 12px; }
+  .traveler-seal { bottom: 60px; right: 12px; }
+  .page-help { font-size: 10px; }
+}
+@media (max-height: 550px) and (min-width: 701px) {
+  .chapter-inscription { top: 22%; left: 5%; width: 24%; }
+  .chapter-inscription h1 { font-size: 23px; }
+  .puzzle-parchment { bottom: 14%; left: auto; right: 3%; width: 28%; transform: none; }
+  .puzzle-message { font-size: 15px; }
+  .symbol-controls { gap: 8px; }
+  .symbol-seal { min-width: 54px; padding: 5px 10px; }
+  .field-note { bottom: 55px; max-width: 24%; }
+  .page-help { margin-top: 10px; }
+  .map-ribbon { margin-top: 8px; padding: 8px 16px 14px; }
+}

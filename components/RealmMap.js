@@ -1,10 +1,28 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { gsap } from "gsap";
 import Link from "next/link";
-import { chapters } from "@/data/chapters";
+import { chapters, isChapterUnlocked } from "@/data/chapters";
 
 export default function RealmMap({ discovered }) {
-  const unlocked = (index) => index === 0 || discovered.has(chapters[index - 1].clueId) || discovered.has(chapters[index].clueId);
+  const map = useRef(null);
+  const unlocked = (index) => isChapterUnlocked(index, discovered);
+  const progress = chapters.filter((chapter) => discovered.has(chapter.clueId)).length;
+  useEffect(() => {
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      map.current.querySelectorAll(".map-roads .revealed").forEach((path, index) => {
+        const length = path.getTotalLength();
+        gsap.fromTo(path, { strokeDasharray: length, strokeDashoffset: length }, { strokeDashoffset: 0, duration: 1.25, delay: .3 + index * .35, ease: "power1.inOut" });
+      });
+      const newest = map.current.querySelector(`.place-${chapters[Math.min(progress, 2)].id}.is-revealed .map-pin`);
+      if (newest) gsap.fromTo(newest, { scale: .85, filter: "brightness(1)" }, { scale: 1.08, filter: "brightness(1.25)", duration: .85, delay: .6, repeat: 3, yoyo: true, clearProps: "all" });
+    });
+    return () => media.revert();
+  }, [progress]);
   return (
-    <section className="enchanted-map" aria-labelledby="map-title">
+    <section className="enchanted-map" ref={map} aria-labelledby="map-title">
       <div className="map-inscription"><span className="folio">Atlas de las páginas perdidas</span><h1 id="map-title">El mapa encantado</h1><p>Una página revela el siguiente camino.</p></div>
       <svg className="map-drawing" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -21,10 +39,10 @@ export default function RealmMap({ discovered }) {
       </svg>
       <span className="map-compass" aria-hidden="true">N<br />✧<br /><small>S</small></span>
       {chapters.map((chapter, index) => <div className={`map-place place-${chapter.id} ${unlocked(index) ? "is-revealed" : "is-sealed"}`} key={chapter.id}>
-        {unlocked(index) ? <Link href={`/archivo/${chapter.id}`} className="map-destination"><span className="map-pin" aria-hidden="true">{discovered.has(chapter.clueId) ? "✦" : "◇"}</span><span>{chapter.label}</span><small>{discovered.has(chapter.clueId) ? "Página recuperada" : "Seguir este rastro"}</small></Link> : <button className="map-destination" disabled aria-label={`${chapter.label}, bloqueado hasta recuperar ${chapters[index - 1].clueLabel}`}><span className="map-pin" aria-hidden="true">×</span><span>{chapter.label}</span><small>Sellado · falta la página {index}</small></button>}
+        {unlocked(index) ? <Link href={`/archivo/${chapter.id}`} className="map-destination" data-cursor="VIAJAR" data-magnetic><span className="map-pin" aria-hidden="true">{discovered.has(chapter.clueId) ? "✦" : "◇"}</span><span>{chapter.label}</span><small>{discovered.has(chapter.clueId) ? "Página recuperada" : "Seguir este rastro"}</small></Link> : <button className="map-destination" data-cursor="SELLADO" aria-disabled="true" aria-label={`${chapter.label}, bloqueado hasta recuperar ${chapters[index - 1].clueLabel}`}><span className="map-pin" aria-hidden="true">×</span><span>{chapter.label}</span><small>Sellado · falta la página {index}</small></button>}
       </div>)}
-      <p className="map-motto">No todos los que se pierden<br />han equivocado el cuento.</p>
-      <Link href="/final" className="map-ending"><span aria-hidden="true">✦</span>{chapters.every((chapter) => discovered.has(chapter.clueId)) ? "El final te espera" : "El final permanece sellado"}</Link>
+      <details className="map-index"><summary>Índice de destinos</summary><ol>{chapters.map((chapter, index) => <li key={chapter.id}>{unlocked(index) ? <Link href={`/archivo/${chapter.id}`}>{chapter.label}{discovered.has(chapter.clueId) ? " · recuperada" : " · viajar"}</Link> : <span>{chapter.label} · sellado hasta recuperar {chapters[index - 1].clueLabel.toLowerCase()}</span>}</li>)}</ol></details>
+      <Link href="/final" className="map-ending" data-cursor={progress === 3 ? "VIAJAR" : "SELLADO"}><span aria-hidden="true">✦</span>{progress === 3 ? "El final te espera" : "El final permanece sellado"}</Link>
     </section>
   );
 }

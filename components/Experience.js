@@ -1,24 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { chapters } from "@/data/chapters";
+import { chapters, isChapterUnlocked } from "@/data/chapters";
 import { useProgress } from "@/hooks/useProgress";
 import AuthPanel from "@/components/AuthPanel";
-import ThreeArtifact from "@/components/ThreeArtifact";
+import ChapterInteraction from "@/components/ChapterInteraction";
+import Prologue from "@/components/Prologue";
+import { useNarrative } from "@/components/NarrativeRuntime";
 import BookScene from "@/components/BookScene";
 import RealmMap from "@/components/RealmMap";
 
-const passages = [
-  ["El libro roto", "Anoche, tres páginas escaparon del Libro de los Cuentos. Con ellas desapareció el final del reino."],
-  ["La tinta recuerda", "Una cebolla, un decreto y un espejo guardan sus palabras. El mapa conserva el primer rastro, entre las raíces del pantano."],
-  ["Tu lugar en el cuento", "Recuperá cada página. Dejá que el mapa te muestre el siguiente camino. Al reunirlas, el final volverá a abrirse."],
-];
-
 export default function Experience({ initialChapterId = null, view = "portada" }) {
-  const router = useRouter();
-  const [flash, setFlash] = useState(false);
+  const { navigate } = useNarrative();
   const [authOpen, setAuthOpen] = useState(false);
   const [resetError, setResetError] = useState("");
   const [resetting, setResetting] = useState(false);
@@ -30,25 +24,18 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   const currentView = chapter ? "chapter" : view;
   const complete = chapters.every((item) => discovered.has(item.clueId));
   const isDiscovered = chapter ? discovered.has(chapter.clueId) : false;
-  const chapterUnlocked = chapterIndex <= 0 || isDiscovered || discovered.has(chapters[chapterIndex - 1].clueId);
+  const chapterUnlocked = isChapterUnlocked(chapterIndex, discovered);
   const selected = chapters[leaf];
-
-  useEffect(() => {
-    if (!flash) return;
-    const timeout = window.setTimeout(() => setFlash(false), 650);
-    return () => window.clearTimeout(timeout);
-  }, [flash]);
 
   function handleDiscover() {
     if (!chapter || isDiscovered || !chapterUnlocked) return;
     discover(chapter.clueId);
-    setFlash(true);
   }
 
   async function handleReset() {
     setResetting(true);
     setResetError("");
-    try { await reset(); router.push("/mapa"); }
+    try { await reset(); navigate("/mapa"); }
     catch { setResetError("Las huellas locales se borraron. El guardado remoto no pudo actualizarse; intentá nuevamente."); }
     finally { setResetting(false); }
   }
@@ -56,11 +43,11 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   if (!ready) return <main className="loading" role="status">La tinta despierta…</main>;
 
   return (
-    <main className={`experience state-${currentView} ${flash ? "is-flashing" : ""}`}>
+    <main className={`experience state-${currentView}`}>
       <div className="atmosphere" aria-hidden="true" />
       {currentView !== "portada" && <>
         <Link className="margin-link return-map" href={currentView === "mapa" ? "/" : "/mapa"}>{currentView === "mapa" ? "← Cerrar el atlas" : "← Volver al mapa"}</Link>
-        <Link className="page-seals" href="/coleccion" aria-label={`Colección: ${chapters.filter((item) => discovered.has(item.clueId)).length} de 3 páginas recuperadas`}>
+        <Link className="page-seals" data-cursor="EXAMINAR" href="/coleccion" aria-label={`Colección: ${chapters.filter((item) => discovered.has(item.clueId)).length} de 3 páginas recuperadas`}>
           {chapters.map((item) => <span key={item.id} className={discovered.has(item.clueId) ? "recovered" : ""} aria-hidden="true">{item.number}</span>)}
         </Link>
         <span className="save-mark" title={syncState === "cloud" ? "Progreso guardado en la nube" : "Progreso guardado en este dispositivo"}>{syncState === "cloud" ? "✧ Memoria del reino" : "◇ Memoria local"}</span>
@@ -70,28 +57,14 @@ export default function Experience({ initialChapterId = null, view = "portada" }
       {currentView === "portada" && <section className="threshold" aria-labelledby="book-title">
         <h1 id="book-title" className="ambient-title">Shrek <span>Las páginas perdidas</span></h1>
         <BookScene onOpened={setBookOpened} />
-        {bookOpened && <Link className="page-bookmark" href="/prologo">Entrar al prólogo <span aria-hidden="true">↗</span></Link>}
+        {bookOpened && <Link className="page-bookmark" data-cursor="VIAJAR" href="/prologo">Entrar al prólogo <span aria-hidden="true">→</span></Link>}
       </section>}
 
-      {currentView === "prologo" && <section className="manuscript prologue" aria-label="Prólogo">
-        <div className="binding" aria-hidden="true" />
-        <div className="illuminated-leaf" aria-hidden="true"><span className="ornament">✦</span><span className="initial-letter">{["É", "T", "V"][leaf]}</span><span className="ink-whisper">Había una vez…</span><span className="torn-edge" /></div>
-        <div className="reading-leaf" key={leaf}>
-          <span className="folio">Prólogo · {leaf + 1} / 3</span>
-          <h1>{passages[leaf][0]}</h1><p className="story-line">{passages[leaf][1]}</p>
-          <div className="page-turns">{leaf > 0 && <button onClick={() => setLeaf(leaf - 1)} aria-label="Página anterior">←</button>}{leaf < 2 ? <button onClick={() => setLeaf(leaf + 1)}>Pasar la página →</button> : <Link href="/mapa">Desplegar el mapa →</Link>}</div>
-          <span className="page-number" aria-hidden="true">{["i", "ii", "iii"][leaf]}</span>
-        </div>
-      </section>}
+      {currentView === "prologo" && <Prologue />}
 
       {currentView === "mapa" && <RealmMap discovered={discovered} />}
 
-      {currentView === "chapter" && (chapterUnlocked ? <section className={`chapter-chamber chamber-${chapter.id}`} style={{ "--signal": chapter.color }}>
-        <div className="chapter-inscription"><span className="folio">{chapter.label} · Página {chapter.number}</span><h1>{chapter.title}</h1></div>
-        <div className="artifact-world"><ThreeArtifact key={chapter.id} chapter={chapter} discovered={isDiscovered} onDiscover={handleDiscover} /></div>
-        <div className="artifact-whisper" aria-live="polite"><p>{isDiscovered ? `${chapter.clueLabel}. Sus palabras vuelven al libro.` : `Una ${chapter.id === "pantano" ? "cebolla guarda un secreto" : chapter.id === "duloc" ? "orden real oculta una voz" : "grieta revela otro destino"}.`}</p>{isDiscovered ? <Link className="ink-action" href="/mapa">El mapa revela un camino →</Link> : <button className="paper-tag" onClick={handleDiscover}>Recuperar página</button>}</div>
-        <details className="field-note"><summary>Leer la inscripción</summary><p>{chapter.copy}</p></details>
-      </section> : <section className="sealed-leaf"><span className="wax-seal" aria-hidden="true">×</span><span className="folio">{chapter.label}</span><h1>El camino aún no tiene tinta.</h1><p>Recuperá {chapters[chapterIndex - 1].clueLabel.toLowerCase()} para revelar este destino.</p><Link className="ink-action" href="/mapa">Consultar el mapa →</Link></section>)}
+      {currentView === "chapter" && (chapterUnlocked ? <ChapterInteraction key={chapter.id} chapter={chapter} discovered={isDiscovered} onDiscover={handleDiscover} /> : <section className="sealed-leaf"><span className="wax-seal" aria-hidden="true">×</span><span className="folio">{chapter.label}</span><h1>El camino aún no tiene tinta.</h1><p>Recuperá {chapters[chapterIndex - 1].clueLabel.toLowerCase()} para revelar este destino.</p><Link className="ink-action" href="/mapa">Consultar el mapa →</Link></section>)}
 
       {currentView === "coleccion" && <section className="manuscript collection-book" aria-label="Colección de páginas">
         <div className="binding" aria-hidden="true" />

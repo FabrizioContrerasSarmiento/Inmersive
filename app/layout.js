@@ -1,4 +1,10 @@
 import "./globals.css";
+import { Uncial_Antiqua, IM_Fell_English, Marcellus_SC } from "next/font/google";
+import NarrativeRuntime from "@/components/NarrativeRuntime";
+
+const uncial = Uncial_Antiqua({ weight: "400", subsets: ["latin"], variable: "--font-uncial", display: "swap" });
+const fell = IM_Fell_English({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], variable: "--font-fell", display: "swap" });
+const marcellus = Marcellus_SC({ weight: "400", subsets: ["latin"], variable: "--font-marcellus", display: "swap" });
 
 export const metadata = {
   title: { default: "Shrek: Las páginas perdidas", template: "%s | Shrek: Las páginas perdidas" },
@@ -7,8 +13,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es">
-      <body>{children}</body>
+    <html lang="es" className={`${uncial.variable} ${fell.variable} ${marcellus.variable}`}>
+      <body><NarrativeRuntime>{children}</NarrativeRuntime></body>
     </html>
   );
 }

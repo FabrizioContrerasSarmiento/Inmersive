@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { useNarrative } from "@/components/NarrativeRuntime";
 
-// Both images are drawn here: no model, texture, font or audio is downloaded.
+// Procedural surface grain only; lettering is real HTML with next/font.
 function makeBookTexture(kind) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -21,32 +22,7 @@ function makeBookTexture(kind) {
   ctx.strokeRect(28, 30, 456, 708);
   ctx.lineWidth = 1;
   ctx.strokeRect(38, 40, 436, 688);
-  ctx.textAlign = "center";
-  ctx.fillStyle = cover ? "#e4cb87" : "#40321e";
-  if (cover) {
-    ctx.font = "30px Georgia, serif";
-    ctx.fillText("EL LIBRO DE LOS", 256, 365);
-    ctx.font = "54px Georgia, serif";
-    ctx.fillText("CUENTOS", 256, 430);
-    ctx.font = "italic 22px Georgia, serif";
-    ctx.fillText("del reino", 256, 475);
-    ctx.font = "21px Georgia, serif";
-    ctx.fillText("✦", 256, 590);
-  } else {
-    ctx.setLineDash([9, 11]);
-    ctx.strokeRect(140, 170, 292, 390);
-    ctx.font = "24px Georgia, serif";
-    ctx.fillText("Aquí falta", 288, 335);
-    ctx.fillText("una página", 288, 375);
-    ctx.font = "italic 19px Georgia, serif";
-    ctx.fillText("El cuento te necesita.", 288, 460);
-    ctx.font = "20px Georgia, serif";
-    ctx.fillText("Tres páginas huyeron.", 288, 590);
-    ctx.fillText("El reino perdió su final.", 288, 625);
-    ctx.setLineDash([]);
-    ctx.font = "18px Georgia, serif";
-    ctx.fillText("I", 256, 684);
-  }
+  if (!cover) { ctx.setLineDash([9, 11]); ctx.strokeRect(140, 170, 292, 390); }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -76,93 +52,21 @@ function makeTableTexture() {
   return texture;
 }
 
-function createOpeningSound() {
-  let context;
-  let enabled = false;
-  let disposed = false;
-  const nodes = new Set();
-
-  async function enable(value) {
-    enabled = value;
-    if (!value) {
-      for (const node of nodes) {
-        if (node.stop) { try { node.stop(); } catch { /* Already stopped. */ } }
-        node.disconnect();
-      }
-      nodes.clear();
-      return true;
-    }
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) { enabled = false; return false; }
-    try {
-      context ??= new AudioContext();
-      await context.resume();
-      return !disposed;
-    } catch { enabled = false; return false; }
-  }
-
-  async function play() {
-    if (!enabled || disposed) return;
-    if (!await enable(true) || !enabled || disposed) return;
-    const now = context.currentTime;
-    // A quiet paper rustle under three short, warm notes.
-    const buffer = context.createBuffer(1, context.sampleRate * 0.35, context.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
-    const paper = context.createBufferSource();
-    paper.buffer = buffer;
-    const filter = context.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 1400;
-    const rustle = context.createGain();
-    rustle.gain.setValueAtTime(0, now);
-    rustle.gain.linearRampToValueAtTime(0.035, now + 0.06);
-    rustle.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-    paper.connect(filter).connect(rustle).connect(context.destination);
-    for (const node of [paper, filter, rustle]) nodes.add(node);
-    paper.onended = () => { for (const node of [paper, filter, rustle]) { node.disconnect(); nodes.delete(node); } };
-    paper.start(now);
-    for (const [index, frequency] of [392, 587.33, 784].entries()) {
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      const start = now + index * 0.085;
-      oscillator.type = "sine";
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(0.025, start + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.75);
-      oscillator.connect(gain).connect(context.destination);
-      nodes.add(oscillator); nodes.add(gain);
-      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); nodes.delete(oscillator); nodes.delete(gain); };
-      oscillator.start(start);
-      oscillator.stop(start + 0.8);
-    }
-  }
-
-  return {
-    enable, play,
-    dispose() {
-      disposed = true;
-      void enable(false);
-      if (context && context.state !== "closed") void context.close().catch(() => {});
-    },
-  };
-}
-
 export default function BookScene({ onOpened }) {
   const mountRef = useRef(null);
   const controllerRef = useRef(null);
   const onOpenedRef = useRef(onOpened);
   const [phase, setPhase] = useState("closed");
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  const [soundUnavailable, setSoundUnavailable] = useState(false);
+  const coverLabel = useRef(null), pageLabel = useRef(null);
+  const { playSound } = useNarrative();
+  const playRef = useRef(playSound);
+  useEffect(() => { playRef.current = playSound; }, [playSound]);
   const [renderError, setRenderError] = useState(false);
 
   useEffect(() => { onOpenedRef.current = onOpened; }, [onOpened]);
 
   useEffect(() => {
     const mount = mountRef.current;
-    const sound = createOpeningSound();
     let disposed = false;
     let requested = false;
     let completed = false;
@@ -172,12 +76,6 @@ export default function BookScene({ onOpened }) {
       setPhase("open");
       onOpenedRef.current?.(true);
     }
-    async function toggleSound(value) {
-      const available = await sound.enable(value);
-      if (disposed) return;
-      setSoundEnabled(value && available);
-      setSoundUnavailable(!available);
-    }
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -185,10 +83,9 @@ export default function BookScene({ onOpened }) {
       // The same action remains available when the device cannot create WebGL.
       queueMicrotask(() => { if (!disposed) setRenderError(true); });
       controllerRef.current = {
-        open() { if (!requested) { requested = true; void sound.play(); finishOpening(); } },
-        toggleSound,
+        open() { if (!requested) { requested = true; playRef.current("page"); finishOpening(); } },
       };
-      return () => { disposed = true; controllerRef.current = null; sound.dispose(); };
+      return () => { disposed = true; controllerRef.current = null; };
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -316,6 +213,13 @@ export default function BookScene({ onOpened }) {
     function schedule() {
       if (!disposed && frameId === null && !document.hidden) frameId = requestAnimationFrame(animate);
     }
+    const labelPoint = new THREE.Vector3();
+    function placeLabel(element, object, x, y, z) {
+      if (!element) return;
+      labelPoint.set(x, y, z); object.localToWorld(labelPoint); labelPoint.project(camera);
+      element.style.left = `${(labelPoint.x * .5 + .5) * mount.clientWidth}px`;
+      element.style.top = `${(-labelPoint.y * .5 + .5) * mount.clientHeight}px`;
+    }
     function animate(timestamp) {
       frameId = null;
       const delta = lastTime === null ? 0 : Math.min((timestamp - lastTime) / 1000, 0.05);
@@ -337,6 +241,8 @@ export default function BookScene({ onOpened }) {
       if (!reducedMotion) dust.rotation.z = Math.sin(elapsed * 0.12) * 0.08;
       else dust.rotation.z = 0;
       renderer.render(scene, camera);
+      placeLabel(coverLabel.current, hinge, 1.13, -.15, .1);
+      placeLabel(pageLabel.current, book, .25, -.05, .3);
       // React is notified only once the open pose has actually been rendered.
       if (progress === 1) finishOpening();
       if (!reducedMotion || (requested && !completed)) schedule();
@@ -367,16 +273,18 @@ export default function BookScene({ onOpened }) {
       if (requested || disposed) return;
       requested = true;
       setPhase("opening");
+      canvas.dataset.cursor = "";
       canvas.style.cursor = "default";
-      void sound.play();
+      playRef.current("page");
       schedule();
     }
     function move(event) {
       hovered = !requested && intersects(event);
       canvas.style.cursor = hovered ? "pointer" : "default";
+      canvas.dataset.cursor = hovered ? "ABRIR" : "";
       schedule();
     }
-    function leave() { hovered = false; pointerStart = null; canvas.style.cursor = "default"; schedule(); }
+    function leave() { canvas.dataset.cursor = ""; hovered = false; pointerStart = null; canvas.style.cursor = "default"; schedule(); }
     function down(event) {
       if (event.isPrimary && event.button === 0 && intersects(event)) pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
     }
@@ -400,7 +308,7 @@ export default function BookScene({ onOpened }) {
     canvas.addEventListener("pointercancel", leave);
     motionQuery.addEventListener("change", motionChanged);
     document.addEventListener("visibilitychange", visibilityChanged);
-    controllerRef.current = { open: requestOpen, toggleSound };
+    controllerRef.current = { open: requestOpen };
     resize();
 
     return () => {
@@ -428,20 +336,18 @@ export default function BookScene({ onOpened }) {
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
-      sound.dispose();
     };
   }, []);
 
   return (
     <div className="book-scene" data-book-state={phase}>
       <div ref={mountRef} className="book-stage" role="img" aria-label={phase === "open" ? "El Libro de los Cuentos abierto: una hoja rasgada revela una página perdida." : "Libro de cuero verde oscuro, páginas de pergamino y adornos dorados."} />
+      {!renderError && <><div className="book-lettering cover-lettering" ref={coverLabel} aria-hidden="true"><span>El Libro de los</span><strong>Cuentos</strong><em>del reino</em></div><div className="book-lettering page-lettering" ref={pageLabel} aria-hidden="true"><span>Aquí falta<br />una página</span><em>El cuento te necesita.</em></div></>}
       {renderError && <p className="book-fallback">La vista encantada no está disponible. Podés abrir el libro con el botón.</p>}
       <p className="book-caption" role="status">{phase === "open" ? "Tres páginas huyeron. El reino perdió su final." : phase === "opening" ? "El libro revela su secreto…" : "Tocá el libro para comenzar"}</p>
       <div className="book-controls">
-        <button className="book-open-button" disabled={phase !== "closed"} onClick={() => controllerRef.current?.open()}>{phase === "closed" ? "Abrir el libro" : phase === "opening" ? "Abriendo el libro…" : "Libro abierto"}</button>
-        <button className="book-sound-button" aria-pressed={soundEnabled} onClick={() => controllerRef.current?.toggleSound(!soundEnabled)}>{soundEnabled ? "Desactivar sonido" : "Activar sonido"}</button>
+        <button className="book-open-button" data-cursor="ABRIR" disabled={phase !== "closed"} onClick={() => controllerRef.current?.open()}>{phase === "closed" ? "Abrir el libro" : phase === "opening" ? "Abriendo el libro…" : "Libro abierto"}</button>
       </div>
-      {soundUnavailable && <p className="microcopy" role="status">El sonido no está disponible en este navegador.</p>}
     </div>
   );
 }

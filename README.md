@@ -1,178 +1,78 @@
-# TP6 — Experiencia web transmedia
+# Shrek: Las páginas perdidas
 
-> **Boilerplate:** SEÑAL 88
-> Next.js + Three.js + Firebase · JavaScript · App Router
+Experiencia transmedia académica · Programación III, UMAI. Next.js App Router, Three.js directo, React, GSAP y Firebase.
 
-## Descripción
+El Libro de los Cuentos perdió tres páginas: la persona visitante debe recuperarlas mediante un mapa encantado para restaurar o reescribir el final del relato.
 
-Desarrollar una experiencia web transmedia inmersiva inspirada en una película de culto, un videojuego, una obra audiovisual, una producción musical, una leyenda urbana o un universo narrativo original.
-
-La experiencia debe proponer una navegación con hilo conductor. La persona usuaria deberá descubrir información, relacionar elementos o reconstruir una parte del relato mediante la exploración y la interacción.
-
-El resultado no debe limitarse a una landing page temática. Tampoco se requiere desarrollar un videojuego. El objetivo es integrar narrativa, diseño de interacción, contenido multimedia, gráficos 3D y persistencia de datos en una aplicación web navegable.
-
-Si se utiliza una propiedad intelectual existente, el proyecto tendrá finalidad académica y deberá incluir las referencias y los créditos correspondientes.
-
-## Referencia del boilerplate
-
-SEÑAL 88 presenta el archivo de una transmisión perdida. La experiencia está organizada en tres fragmentos. Cada fragmento contiene un artefacto 3D interactivo y una evidencia. La recuperación de las evidencias habilita la navegación y permite acceder al desenlace.
-
-La propuesta narrativa y la identidad visual funcionan como demostración técnica. Deben ser reemplazadas o reformuladas para el proyecto entregado.
-
-## Posibles enfoques
-
-- Archivo de una transmisión interrumpida.
-- Escritorio o sistema operativo de un personaje.
-- Museo virtual cuyos objetos modifican el relato.
-- Investigación compuesta por documentos, audios y escenas 3D.
-- Enciclopedia de un mundo ficticio.
-- Sitio institucional de una organización perteneciente al universo narrativo.
-- Relato paralelo a una película o videojuego, situado antes, después o desde otro punto de vista.
-
-## Referencias de narrativa web interactiva
-
-Estas referencias permiten analizar proyectos en los que la interfaz, la navegación y las condiciones de acceso forman parte del relato.
-
-### Requiem for a Dream — sitio web de la película (2000)
-
-El sitio desarrollado por Hi-ReS! para la película de Darren Aronofsky fue concebido como una extensión narrativa que podía recorrerse antes, después o de manera independiente al film. La persona visitante ocupaba un lugar dentro del relato y atravesaba una estructura no lineal vinculada con sus personajes.
-
-La interfaz se degradaba progresivamente durante la navegación: aparecían errores, pérdida de control, desorientación y rechazo del sistema. Esta transformación convertía al propio sitio en una metáfora de la adicción y el deterioro presentes en la película. Es una referencia relevante para estudiar cómo el comportamiento de una interfaz puede comunicar un tema y no limitarse a presentar información.
-
-- [Registro en video del sitio](https://www.youtube.com/watch?v=SNuZjwX7Xxk&t=28s)
-- [Caso de estudio de sus creadores](https://alexandrajugovic.com/requiem)
-
-### A Journal of Insomnia (2013)
-
-Documental interactivo producido por el National Film Board of Canada. El proyecto reunía testimonios, imágenes y videos enviados por personas con insomnio y organizaba la experiencia alrededor de cuatro protagonistas.
-
-La disponibilidad del contenido dependía del horario: durante el día el sitio ofrecía funciones limitadas y, entre las 22:00 y las 03:00, habilitaba la experiencia completa. También solicitaba reservar una cita nocturna. De esta manera, el tiempo, la espera y el contexto real de acceso se incorporaban como recursos narrativos.
-
-El proyecto funciona como referencia para estudiar narrativa documental, participación de usuarios, contenido colectivo y experiencias cuyo estado depende de condiciones externas.
-
-- [Ficha y descripción en MIT Docubase](https://docubase.mit.edu/project/a-journal-of-insomnia/)
-- [Registro de funcionamiento](https://www.youtube.com/watch?v=ihpJDpSVEtw)
-- [Entrevista con sus realizadores](https://vimeo.com/57935529)
-
-## Requisitos obligatorios
-
-### Narrativa y experiencia
-
-- Una premisa definida en una oración.
-- Un recorrido compuesto por un mínimo de tres escenas, capítulos o estados.
-- Un inicio, una progresión y un cierre identificables.
-- Un mínimo de tres elementos coleccionables: pistas, fragmentos, objetos, testimonios o símbolos.
-- Desbloqueo de contenido o modificación del estado a partir de acciones de la persona usuaria.
-- Feedback visual o sonoro para las interacciones principales.
-- Una interfaz coherente con el universo narrativo seleccionado.
-- Diseño responsive.
-- Alternativas accesibles para las interacciones 3D necesarias para avanzar.
-
-### Next.js
-
-- Uso de App Router.
-- Organización de la interfaz mediante componentes.
-- Uso de rutas para representar escenas, capítulos o documentos.
-- Una ruta dinámica como mínimo.
-- Uso justificado de Server Components y Client Components.
-- Metadata específica del proyecto.
-- Estados de carga y de error donde corresponda.
-
-### Three.js
-
-- Una escena 3D integrada a la narrativa y a la interacción.
-- Configuración de escena, cámara y renderer.
-- Uso de geometrías, materiales e iluminación.
-- Animación mediante `requestAnimationFrame`.
-- Interacción mediante raycasting, puntero o scroll.
-- Adaptación del canvas al tamaño disponible.
-- Límite de pixel ratio para controlar el costo de renderizado.
-- Liberación de recursos al desmontar el componente.
-- Incorporación de un recurso desarrollado o adaptado para el proyecto: modelo, textura, geometría procedural, sistema de partículas o shader.
-
-El uso de React Three Fiber es opcional. La implementación inicial se realizará con Three.js directo para identificar los elementos fundamentales de una escena 3D.
-
-### Firebase
-
-- Firebase Authentication anónima, con Google y con email/contraseña.
-- Cloud Firestore para persistir progreso, decisiones o contenido.
-- Asociación de los datos con el usuario autenticado.
-- Reglas de seguridad que impidan el acceso a información de otros usuarios.
-- Indicación del estado de persistencia: remoto, local u offline.
-
-### Documentación
-
-- Concepto y sinopsis.
-- Referencias visuales y narrativas.
-- Mapa del recorrido o diagrama de navegación.
-- Decisiones técnicas principales.
-- Créditos de imágenes, modelos, tipografías, audio y otros recursos.
-- Instrucciones de instalación y configuración.
-- Variables de entorno requeridas.
-- Enlace al deploy público.
-
-## Entregables
-
-1. Repositorio con historial de desarrollo.
-2. Deploy público funcional.
-3. README con la documentación del proyecto.
-4. Mapa de navegación.
-5. Presentación y demostración navegada.
-6. Explicación técnica del código implementado.
-
-## Arquitectura del boilerplate
+## Recorrido
 
 ```text
-app/
-  archivo/[chapter]/
-    page.js             # ruta dinámica de cada capítulo
-  globals.css           # sistema visual y responsive
-  layout.js             # layout y metadata general
-  page.js               # portada
-components/
-  Experience.js         # navegación, estado narrativo e interfaz
-  ThreeArtifact.js      # escena Three.js
-data/
-  chapters.js           # contenido y configuración de capítulos
-hooks/
-  useProgress.js        # persistencia local y remota
-lib/
-  firebase.js           # inicialización de Firebase
-firestore.rules         # reglas de acceso por usuario
+Libro → Prólogo → Mapa → Pantano → Duloc → Castillo del Dragón → Final
+                    ↕                cada pista abre el siguiente destino
+                 Colección
 ```
 
-Las responsabilidades se distribuyen de la siguiente manera:
-
-- Next.js representa la estructura navegable y las rutas de la aplicación.
-- React administra la interfaz y el significado de las interacciones.
-- Three.js representa y anima el contenido tridimensional.
-- Firebase autentica al usuario y conserva el progreso.
-
-La explicación detallada de la escena se encuentra en [GUIA-THREEJS.md](./GUIA-THREEJS.md).
-
-## Rutas incluidas
-
-| Ruta | Contenido |
+| Ruta | Escena e interacción |
 | --- | --- |
-| `/` | Presentación e ingreso a la experiencia |
-| `/archivo/carrier` | Fragmento 01: La portadora |
-| `/archivo/witness` | Fragmento 02: El testigo |
-| `/archivo/echo` | Fragmento 03: El eco |
+| `/` | Libro procedural: tocar/raycast o «Abrir el libro»; después aparece el marcador al prólogo. |
+| `/prologo` | Tres páginas, con rueda, gesto, flechas, Page Up/Down y botones accesibles. |
+| `/mapa` | Atlas de pergamino, caminos SVG animados, sellos y un índice accesible de destinos. |
+| `/archivo/pantano` | Agua oscura y raíces. Abrir ocho capas de una cebolla orgánica recupera **Cebolla encantada**. |
+| `/archivo/duloc` | Plaza de piedra y estandartes. Pulsar **Sol → Corona → Llave** recupera **Pergamino real**. Un error reinicia la secuencia. |
+| `/archivo/castillo` | Altar, antorchas y espejo ornamentado. Girar de −30° a **20°** alinea el haz y recupera **Fragmento del espejo mágico**. |
+| `/coleccion` | Hojas recuperadas, recuerdos y reinicio del viaje en «Notas al margen». |
+| `/final` | Epílogo bloqueado hasta reunir las tres páginas. |
 
-La ruta dinámica se implementa en `app/archivo/[chapter]/page.js`. El parámetro `chapter` se utiliza para seleccionar el contenido y generar metadata específica.
+Los capítulos posteriores muestran una zona sellada al entrar por URL sin las pistas anteriores. Los puzzles son narrativos: el progreso local puede ser editado desde las herramientas del navegador y no constituye una barrera de seguridad.
 
-## Puesta en marcha
+## Instalación y validación
 
-Requiere Node.js 20 o una versión posterior compatible con Next.js 16.
+Requiere Node.js 20.9 o posterior compatible con Next.js 16.
 
 ```bash
-npm install
+npm ci
 npm run dev
+npm run lint
+npm run build
+npm run start
 ```
 
-Abrir [http://localhost:3000](http://localhost:3000).
+`next/font/google` necesita acceso a `fonts.googleapis.com` y `fonts.gstatic.com` durante la compilación. Después las fuentes se sirven desde la propia aplicación; no hay enlaces CDN en el navegador. Si el entorno bloquea esos dominios, habilitarlos en su configuración de red. No desactivar TLS ni sustituir las fuentes en el código.
 
-Sin variables de entorno, la experiencia utiliza `localStorage` y muestra el estado `LOCAL`.
+## Cómo probar desde cero
+
+1. Abrir una ventana privada, o ir a Colección → Notas al margen → Borrar las huellas del viaje.
+2. En la portada, comprobar que todavía no hay enlace al prólogo. Activar sonido si se desea; abrir el libro tocándolo o con el botón.
+3. Recorrer el prólogo usando sus botones, la rueda o flechas del teclado. En la tercera hoja, desplegar el mapa.
+4. Verificar que sólo Pantano está disponible. Entrar por URL a Duloc o Castillo debe mostrar el sello.
+5. Tocar la cebolla o pulsar «Examinar la cebolla». Ver sus capas abiertas, la recompensa y el primer sello; regresar al mapa.
+6. En Duloc, probar primero una secuencia incorrecta. Resolver Sol → Corona → Llave, tanto con los relieves 3D como con los botones.
+7. En el castillo, usar cinco pasos a la derecha desde −30°. También se puede tocar el espejo para avanzar o arrastrarlo hacia ambos lados.
+8. Comprobar las tres páginas en Colección, recargar para verificar persistencia y abrir el final.
+9. Repetir en móvil y sólo con teclado. Emular `prefers-reduced-motion: reduce`: sin levitación, partículas animadas, cursor, vuelo de recompensa ni transiciones deslizantes.
+10. Visitar una URL inexistente para ver la página narrativa 404.
+
+## Arquitectura y decisiones
+
+- `BookScene.js`: conserva la geometría y apertura del libro, con rótulos HTML reales en las fuentes del cuento.
+- `ChapterScene.js`: ciclo de vida Three.js, raycasting, resize, RAF limitado a unos 30 fps y pausa al ocultar la pestaña. En movimiento reducido sólo renderiza cuando cambia algo.
+- `lib/chapterWorlds.js`: tres constructores independientes de escenario, geometría, iluminación, shaders y partículas. No contiene el artefacto genérico anterior.
+- `ChapterInteraction.js`: estado React de cada puzzle. La pista se guarda al resolverlo, antes de la celebración, para no perderla al navegar.
+- `NarrativeRuntime.js`, `StoryCursor.js`, `RewardFeedback.js`: cortina de tres paneles, cursor contextual, magnetismo suave y vuelo de páginas. GSAP se limpia al desmontar y respeta movimiento reducido.
+- `Prologue.js` y `RealmMap.js`: lectura progresiva y navegación por el atlas.
+- `lib/storyAudio.js`: un único motor Web Audio con notas y ruido de papel generados. Empieza silenciado y se activa mediante una acción explícita.
+- `hooks/useProgress.js`, `lib/firebase.js` y `AuthPanel.js`: integración existente conservada. También se conserva la clave histórica de localStorage para no perder partidas.
+- `app/loading.js`, `error.js` y `not-found.js`: estados de ruta con el mismo lenguaje narrativo.
+
+Todos los objetos se construyen con Three.js directo, sin React Three Fiber ni modelos externos. Los renderers limitan el pixel ratio a 2 y liberan RAF, listeners, geometrías, materiales, texturas y contexto WebGL. Si WebGL falla, los controles HTML permiten completar el relato.
+
+Más detalle en [GUIA-THREEJS.md](./GUIA-THREEJS.md).
+
+## Identidad y créditos
+
+Uncial Antiqua: títulos, libro y palabras mágicas. IM Fell English: relato y pergamino. Marcellus SC: controles y sellos. Se cargan mediante `next/font/google`. Pergamino, verde pantano, cuero oscuro, dorado y rojo apagado vinculan las escenas.
+
+Inspirado en el universo de Shrek, de DreamWorks Animation, con finalidad académica. Geometrías, texturas procedurales, sonidos e interfaz propios. No se utilizan imágenes, audio ni modelos extraídos de la película.
 
 ## Configuración de Firebase
 
@@ -184,13 +84,13 @@ Sin variables de entorno, la experiencia utiliza `localStorage` y muestra el est
 6. Publicar las reglas incluidas en `firestore.rules`.
 7. Reiniciar el servidor de desarrollo.
 
-El indicador superior cambia de `LOCAL` a `NUBE` cuando la autenticación y la conexión se realizan correctamente.
+La marca al pie muestra «Memoria local» o «Memoria del reino» según el estado de guardado.
 
 Las variables con prefijo `NEXT_PUBLIC_` forman parte del bundle del cliente. La seguridad del acceso a los datos depende de Firebase Authentication y de las reglas de Firestore.
 
 ## Colección de usuarios
 
-El boilerplate reutiliza la colección `users`. Cada documento utiliza el UID de Firebase Authentication como identificador:
+La experiencia conserva la colección `users`. Cada documento utiliza el UID de Firebase Authentication como identificador:
 
 ```js
 // users/{uid}
@@ -217,7 +117,7 @@ Si el proyecto ya posee reglas de Firestore, los bloques de `firestore.rules` de
 {
   userId: "uid-del-usuario-anonimo",
   authProvider: "anonymous",
-  clues: ["tone", "coordinate", "message"],
+  clues: ["cebolla-encantada", "pergamino-real", "fragmento-espejo-magico"],
   updatedAt: serverTimestamp()
 }
 ```
@@ -228,37 +128,3 @@ El UID se utiliza dos veces de manera intencional:
 - como valor del campo `userId` para hacer visible la relación en Firestore.
 
 Las reglas verifican que ambos valores coincidan con `request.auth.uid`. El usuario anónimo correspondiente puede consultarse en Firebase Authentication.
-
-Una experiencia ramificada puede extender el documento:
-
-```js
-{
-  clues: [],
-  currentChapter: "carrier",
-  decisions: { answeredCall: true },
-  ending: null
-}
-```
-
-## Posibles extensiones
-
-- Carga de modelos `.glb` con `GLTFLoader`.
-- Audio espacial mediante Web Audio API.
-- Materiales personalizados mediante shaders GLSL.
-- Animaciones vinculadas al scroll.
-- Documentos narrativos mediante rutas dinámicas adicionales.
-- Finales alternativos basados en decisiones persistidas.
-- Contenido administrable desde Firestore.
-
-## Scripts
-
-```bash
-npm run dev      # servidor de desarrollo
-npm run lint     # análisis estático
-npm run build    # build de producción
-npm run start    # ejecución del build
-```
-
----
-
-**Cátedra Programación III — UMAI**
