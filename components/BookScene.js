@@ -52,7 +52,7 @@ function makeTableTexture() {
   return texture;
 }
 
-export default function BookScene({ onOpened }) {
+export default function BookScene({ onOpened, recoveredCount = 0 }) {
   const mountRef = useRef(null);
   const controllerRef = useRef(null);
   const onOpenedRef = useRef(onOpened);
@@ -83,7 +83,7 @@ export default function BookScene({ onOpened }) {
       // The same action remains available when the device cannot create WebGL.
       queueMicrotask(() => { if (!disposed) setRenderError(true); });
       controllerRef.current = {
-        open() { if (!requested) { requested = true; playRef.current("page"); finishOpening(); } },
+        open() { if (!requested) { requested = true; playRef.current("bookOpen"); finishOpening(); } },
       };
       return () => { disposed = true; controllerRef.current = null; };
     }
@@ -207,6 +207,10 @@ export default function BookScene({ onOpened }) {
     let progress = 0;
     let hovered = false;
     let pointerStart = null;
+    let soundStep = 0;
+    const aim = new THREE.Vector2();
+    const tilt = new THREE.Vector2();
+    const still = new THREE.Vector2();
     const pointer = new THREE.Vector2();
     const raycaster = new THREE.Raycaster();
 
@@ -222,10 +226,13 @@ export default function BookScene({ onOpened }) {
     }
     function animate(timestamp) {
       frameId = null;
-      const delta = lastTime === null ? 0 : Math.min((timestamp - lastTime) / 1000, 0.05);
+      const delta = lastTime === null ? 0 : Math.min((timestamp - lastTime) / 1000, 0.25);
       lastTime = timestamp;
       elapsed += delta;
       if (requested) progress = reducedMotion ? 1 : Math.min(1, progress + delta / 1.35);
+      if (requested && progress > .12 && soundStep < 1) { soundStep = 1; playRef.current("seal"); }
+      if (requested && progress > .3 && soundStep < 2) { soundStep = 2; playRef.current("bookOpen"); }
+      if (requested && progress > .7 && soundStep < 3) { soundStep = 3; playRef.current("paper"); }
       const eased = progress * progress * (3 - 2 * progress);
       hinge.rotation.y = -Math.PI * 0.88 * eased;
       // Portrait framing follows the surviving page rather than shrinking the spread.
@@ -233,9 +240,14 @@ export default function BookScene({ onOpened }) {
       book.scale.x = Math.min(1, camera.aspect / 0.68);
       book.position.set(portrait ? 0 : eased * 0.96, reducedMotion ? 0 : Math.sin(elapsed * 0.8) * 0.035, 0);
       camera.position.z = portrait ? 5.9 : 5.9 + eased * Math.max(0, 2.4 / (Math.tan(THREE.MathUtils.degToRad(19)) * camera.aspect) - 5.9);
-      pageGlow.material.uniforms.strength.value = eased * 0.5;
+      tilt.lerp(reducedMotion ? still : aim, Math.min(1, delta * 5));
+      pageGlow.position.x = tilt.x * 1.1;
+      pageGlow.position.y = tilt.y * .7;
+      pageGlow.material.uniforms.strength.value = eased * 0.5 + (hovered && !requested ? .12 : 0);
       pagePrint.emissiveIntensity = eased * 0.16;
-      book.rotation.set(-0.22 + eased * 0.1, -0.48 + eased * 0.42, reducedMotion ? -0.04 : -0.04 + Math.sin(elapsed * 0.5) * 0.012);
+      book.rotation.set(-0.22 + eased * 0.1 + tilt.y * .045, -0.48 + eased * 0.42 + tilt.x * .07, reducedMotion ? -0.04 : -0.04 + Math.sin(elapsed * 0.5) * 0.012);
+      rimLight.position.x = 3 + tilt.x * 1.4;
+      rimLight.position.y = .5 + tilt.y;
       leather.emissiveIntensity = hovered && !requested ? 0.18 : 0;
       gold.emissiveIntensity = hovered && !requested ? 0.35 : 0.08;
       if (!reducedMotion) dust.rotation.z = Math.sin(elapsed * 0.12) * 0.08;
@@ -250,7 +262,7 @@ export default function BookScene({ onOpened }) {
     function resize() {
       const { width, height } = mount.getBoundingClientRect();
       if (!width || !height) return;
-      const ratio = Math.min(window.devicePixelRatio, 2);
+      const ratio = Math.min(Math.min(window.devicePixelRatio, 2), Math.sqrt(1800000 / (width * height)));
       renderer.setPixelRatio(ratio);
       dustMaterial.uniforms.pixelRatio.value = ratio;
       renderer.setSize(width, height, false);
@@ -275,17 +287,23 @@ export default function BookScene({ onOpened }) {
       setPhase("opening");
       canvas.dataset.cursor = "";
       canvas.style.cursor = "default";
-      playRef.current("page");
+      if (reducedMotion) { soundStep = 3; playRef.current("bookOpen"); }
+      else playRef.current("cover");
       schedule();
     }
     function move(event) {
+      if (!reducedMotion) {
+        const rect = canvas.getBoundingClientRect();
+        aim.set(THREE.MathUtils.clamp((event.clientX - rect.left) / rect.width * 2 - 1, -1, 1), THREE.MathUtils.clamp(1 - (event.clientY - rect.top) / rect.height * 2, -1, 1));
+      }
       hovered = !requested && intersects(event);
       canvas.style.cursor = hovered ? "pointer" : "default";
       canvas.dataset.cursor = hovered ? "ABRIR" : "";
       schedule();
     }
-    function leave() { canvas.dataset.cursor = ""; hovered = false; pointerStart = null; canvas.style.cursor = "default"; schedule(); }
+    function leave() { canvas.dataset.cursor = ""; hovered = false; pointerStart = null; aim.set(0, 0); canvas.style.cursor = "default"; schedule(); }
     function down(event) {
+      if (event.pointerType === "touch") move(event);
       if (event.isPrimary && event.button === 0 && intersects(event)) pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
     }
     function up(event) {
@@ -342,7 +360,7 @@ export default function BookScene({ onOpened }) {
   return (
     <div className="book-scene" data-book-state={phase}>
       <div ref={mountRef} className="book-stage" role="img" aria-label={phase === "open" ? "El Libro de los Cuentos abierto: una hoja rasgada revela una página perdida." : "Libro de cuero verde oscuro, páginas de pergamino y adornos dorados."} />
-      {!renderError && <><div className="book-lettering cover-lettering" ref={coverLabel} aria-hidden="true"><span>El Libro de los</span><strong>Cuentos</strong><em>del reino</em></div><div className="book-lettering page-lettering" ref={pageLabel} aria-hidden="true"><span>Aquí falta<br />una página</span><em>El cuento te necesita.</em></div></>}
+      {!renderError && <><div className="book-lettering cover-lettering" ref={coverLabel} aria-hidden="true"><span>El Libro de los</span><strong>Cuentos</strong><em>del reino</em><small className="book-memory">{[0, 1, 2].map((index) => <i key={index} className={index < recoveredCount ? "restored" : ""}>❧</i>)}</small></div><div className="book-lettering page-lettering" ref={pageLabel} aria-hidden="true"><span>{recoveredCount ? `${recoveredCount} ${recoveredCount === 1 ? "página ha" : "páginas han"} vuelto` : "Aquí falta una página"}</span><em>{recoveredCount === 3 ? "El cuento espera su final." : "El cuento te necesita."}</em></div></>}
       {renderError && <p className="book-fallback">La vista encantada no está disponible. Podés abrir el libro con el botón.</p>}
       <p className="book-caption" role="status">{phase === "open" ? "Tres páginas huyeron. El reino perdió su final." : phase === "opening" ? "El libro revela su secreto…" : "Tocá el libro para comenzar"}</p>
       <div className="book-controls">

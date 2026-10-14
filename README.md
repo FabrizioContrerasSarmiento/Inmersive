@@ -17,7 +17,7 @@ Libro → Prólogo → Mapa → Pantano → Duloc → Castillo del Dragón → F
 | `/` | Libro procedural: tocar/raycast o «Abrir el libro»; después aparece el marcador al prólogo. |
 | `/prologo` | Tres páginas, con rueda, gesto, flechas, Page Up/Down y botones accesibles. |
 | `/mapa` | Atlas de pergamino, caminos SVG animados, sellos y un índice accesible de destinos. |
-| `/archivo/pantano` | Agua oscura y raíces. Abrir ocho capas de una cebolla orgánica recupera **Cebolla encantada**. |
+| `/archivo/pantano` | Agua oscura y raíces. Cada toque abre una de las ocho capas y revela una palabra; sólo la última recupera **Cebolla encantada**. |
 | `/archivo/duloc` | Plaza de piedra y estandartes. Pulsar **Sol → Corona → Llave** recupera **Pergamino real**. Un error reinicia la secuencia. |
 | `/archivo/castillo` | Altar, antorchas y espejo ornamentado. Girar de −30° a **20°** alinea el haz y recupera **Fragmento del espejo mágico**. |
 | `/coleccion` | Hojas recuperadas, recuerdos y reinicio del viaje en «Notas al margen». |
@@ -45,7 +45,7 @@ npm run start
 2. En la portada, comprobar que todavía no hay enlace al prólogo. Activar sonido si se desea; abrir el libro tocándolo o con el botón.
 3. Recorrer el prólogo usando sus botones, la rueda o flechas del teclado. En la tercera hoja, desplegar el mapa.
 4. Verificar que sólo Pantano está disponible. Entrar por URL a Duloc o Castillo debe mostrar el sello.
-5. Tocar la cebolla o pulsar «Examinar la cebolla». Ver sus capas abiertas, la recompensa y el primer sello; regresar al mapa.
+5. Tocar la cebolla o pulsar «Abrir capa» ocho veces. Ver una capa y una palabra nuevas con cada gesto. El primer sello aparece sólo al completar las ocho; regresar al mapa.
 6. En Duloc, probar primero una secuencia incorrecta. Resolver Sol → Corona → Llave, tanto con los relieves 3D como con los botones.
 7. En el castillo, usar cinco pasos a la derecha desde −30°. También se puede tocar el espejo para avanzar o arrastrarlo hacia ambos lados.
 8. Comprobar las tres páginas en Colección, recargar para verificar persistencia y abrir el final.
@@ -59,12 +59,15 @@ npm run start
 - `lib/chapterWorlds.js`: tres constructores independientes de escenario, geometría, iluminación, shaders y partículas. No contiene el artefacto genérico anterior.
 - `ChapterInteraction.js`: estado React de cada puzzle. La pista se guarda al resolverlo, antes de la celebración, para no perderla al navegar.
 - `NarrativeRuntime.js`, `StoryCursor.js`, `RewardFeedback.js`: cortina de tres paneles, cursor contextual, magnetismo suave y vuelo de páginas. GSAP se limpia al desmontar y respeta movimiento reducido.
+- Las transiciones usan la misma cortina con lenguaje propio: hoja del libro, niebla/agua del pantano, decreto de Duloc y reflejo del castillo. Cada pista se guarda al resolver el puzzle; después su hoja vuela hacia los sellos.
 - `Prologue.js` y `RealmMap.js`: lectura progresiva y navegación por el atlas.
-- `lib/storyAudio.js`: un único motor Web Audio con notas y ruido de papel generados. Empieza silenciado y se activa mediante una acción explícita.
+- `lib/storyAudio.js`: un único motor Web Audio procedural. Empieza silenciado y sólo crea el contexto tras pulsar «Activar sonido». Incluye ambiente independiente para Pantano, Duloc y Castillo; tapa, papel, sello y apertura; respuestas para cada capa, símbolo y giro del espejo; viajes y recompensa. Al silenciar o esconder la pestaña se detienen las fuentes activas.
 - `hooks/useProgress.js`, `lib/firebase.js` y `AuthPanel.js`: integración existente conservada. También se conserva la clave histórica de localStorage para no perder partidas.
 - `app/loading.js`, `error.js` y `not-found.js`: estados de ruta con el mismo lenguaje narrativo.
 
-Todos los objetos se construyen con Three.js directo, sin React Three Fiber ni modelos externos. Los renderers limitan el pixel ratio a 2 y liberan RAF, listeners, geometrías, materiales, texturas y contexto WebGL. Si WebGL falla, los controles HTML permiten completar el relato.
+Todos los objetos se construyen con Three.js directo, sin React Three Fiber ni modelos externos. Los renderers limitan el pixel ratio a 2 y a 1,8 millones de píxeles por cuadro; liberan RAF, listeners, geometrías, materiales, texturas y contexto WebGL. Si WebGL falla, los controles HTML permiten completar el relato.
+
+Se estudió el clone de Resn como referencia de patrones generales de respuesta al puntero, continuidad entre escenas y estados de audio. No se incorporó su código, estructura, estilo ni recursos.
 
 Más detalle en [GUIA-THREEJS.md](./GUIA-THREEJS.md).
 

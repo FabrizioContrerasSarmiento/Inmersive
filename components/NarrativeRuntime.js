@@ -8,6 +8,8 @@ import StoryCursor from "@/components/StoryCursor";
 
 const NarrativeContext = createContext(null);
 export const useNarrative = () => useContext(NarrativeContext);
+const journeyFor = (href) => href.startsWith("/archivo/pantano") ? "pantano" : href.startsWith("/archivo/duloc") ? "duloc" : href.startsWith("/archivo/castillo") ? "castillo" : "book";
+const sceneFor = (pathname) => pathname.startsWith("/archivo/") ? pathname.split("/")[2] : pathname === "/" ? "portada" : "book";
 
 export default function NarrativeRuntime({ children }) {
   const router = useRouter();
@@ -24,7 +26,7 @@ export default function NarrativeRuntime({ children }) {
     const engine = createStoryAudio(); audio.current = engine;
     return () => { engine.dispose(); audio.current = null; transition.current?.kill(); window.clearTimeout(timeout.current); };
   }, []);
-  const playSound = useCallback((kind) => { void audio.current?.play(kind); }, []);
+  const playSound = useCallback((kind, detail) => { audio.current?.play(kind, detail); }, []);
   async function toggleSound() {
     const next = !soundEnabled;
     const available = await audio.current?.enable(next);
@@ -33,19 +35,24 @@ export default function NarrativeRuntime({ children }) {
   const navigate = useCallback((href) => {
     if (pending.current) return;
     if (new URL(href, location.origin).pathname === location.pathname) return;
-    playSound("page");
+    const journey = journeyFor(href);
+    playSound(`travel${journey[0].toUpperCase()}${journey.slice(1)}`);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { router.push(href); return; }
     pending.current = true;
     const panels = curtain.current.children;
+    curtain.current.dataset.journey = journey;
     curtain.current.style.pointerEvents = "auto";
     transition.current?.kill();
-    transition.current = gsap.timeline().set(panels, { xPercent: -105 }).to(panels, {
-      xPercent: 0, duration: 0.32, stagger: 0.065, ease: "power2.inOut",
+    const vertical = journey === "pantano";
+    const from = vertical ? { yPercent: 110, xPercent: 0, scaleX: 1, opacity: 1, rotationY: 0 } : journey === "castillo" ? { xPercent: 0, yPercent: 0, scaleX: .04, opacity: .25, rotationY: 0, transformOrigin: "center center" } : journey === "book" ? { xPercent: 0, yPercent: 0, scaleX: 1, opacity: .3, rotationY: -50, transformOrigin: "left center" } : { xPercent: -105, yPercent: 0, scaleX: 1, opacity: 1, rotationY: 0 };
+    const to = vertical ? { yPercent: 0, duration: .42 } : journey === "castillo" ? { scaleX: 1, opacity: 1, duration: .42 } : journey === "book" ? { rotationY: 0, opacity: 1, duration: .4 } : { xPercent: 0, duration: .32 };
+    transition.current = gsap.timeline().set(panels, from).to(panels, {
+      ...to, stagger: journey === "duloc" ? .035 : .065, ease: journey === "duloc" ? "power3.in" : "power2.inOut",
       onComplete: () => router.push(href),
     });
     // Navigation errors must never leave an opaque curtain blocking the page.
     timeout.current = window.setTimeout(() => {
-      gsap.set(panels, { xPercent: 105 }); curtain.current.style.pointerEvents = "none"; pending.current = false;
+      gsap.set(panels, { xPercent: 105, yPercent: 0, scaleX: 1, opacity: 1, rotationY: 0 }); curtain.current.style.pointerEvents = "none"; pending.current = false;
     }, 5000);
   }, [playSound, router]);
 
@@ -55,6 +62,9 @@ export default function NarrativeRuntime({ children }) {
       if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || anchor.target || anchor.hasAttribute("download")) return;
       const url = new URL(anchor.href);
       if (url.origin !== location.origin || url.pathname === location.pathname || url.hash) return;
+      const bounds = anchor.getBoundingClientRect();
+      curtain.current?.style.setProperty("--journey-x", `${bounds.left + bounds.width / 2}px`);
+      curtain.current?.style.setProperty("--journey-y", `${bounds.top + bounds.height / 2}px`);
       event.preventDefault(); navigate(url.pathname + url.search);
     }
     document.addEventListener("click", follow, true);
@@ -68,14 +78,23 @@ export default function NarrativeRuntime({ children }) {
     pending.current = false;
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
-      if (wasPending) transition.current = gsap.to(curtain.current.children, { xPercent: 105, duration: 0.4, stagger: 0.065, ease: "power2.inOut", onComplete: () => { curtain.current.style.pointerEvents = "none"; } });
-      else { gsap.set(curtain.current.children, { xPercent: 105 }); curtain.current.style.pointerEvents = "none"; }
+      if (wasPending) transition.current = gsap.to(curtain.current.children, { xPercent: 105, yPercent: 0, scaleX: 1, opacity: 1, rotationY: 0, duration: 0.4, stagger: 0.065, ease: "power2.inOut", onComplete: () => { curtain.current.style.pointerEvents = "none"; } });
+      else { gsap.set(curtain.current.children, { xPercent: 105, yPercent: 0, scaleX: 1, opacity: 1, rotationY: 0 }); curtain.current.style.pointerEvents = "none"; }
     });
     media.add("(prefers-reduced-motion: reduce)", () => {
-      transition.current?.kill(); gsap.set(curtain.current.children, { xPercent: 105 }); curtain.current.style.pointerEvents = "none";
+      transition.current?.kill(); gsap.set(curtain.current.children, { xPercent: 105, yPercent: 0, scaleX: 1, opacity: 1, rotationY: 0 }); curtain.current.style.pointerEvents = "none";
     });
     return () => media.revert();
   }, [pathname]);
+
+  useEffect(() => {
+    audio.current?.setScene(sceneFor(pathname));
+  }, [pathname]);
+  useEffect(() => {
+    const visibility = () => audio.current?.setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, []);
 
   useEffect(() => {
     const media = gsap.matchMedia();

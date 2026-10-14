@@ -5,13 +5,13 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { createChapterWorld } from "@/lib/chapterWorlds";
 
-export default function ChapterScene({ chapterId, state, onAction }) {
+export default function ChapterScene({ chapterId, state, onAction, onPreviewSound }) {
   const host = useRef(null);
-  const live = useRef({ state, onAction });
+  const live = useRef({ state, onAction, onPreviewSound });
   const refresh = useRef(() => {});
   const [unavailable, setUnavailable] = useState(false);
 
-  useEffect(() => { live.current = { state, onAction }; refresh.current(); }, [state, onAction]);
+  useEffect(() => { live.current = { state, onAction, onPreviewSound }; refresh.current(); }, [state, onAction, onPreviewSound]);
   useEffect(() => {
     const container = host.current;
     let renderer;
@@ -32,17 +32,17 @@ export default function ChapterScene({ chapterId, state, onAction }) {
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0, previous = 0, time = 0, hovered = false, press = null, disposed = false;
+    let frame = 0, previous = 0, time = 0, hovered = false, press = null, dragAngle = null, dragTone = 0, disposed = false;
     function schedule() {
       if (!frame && !disposed && !document.hidden) frame = requestAnimationFrame(render);
     }
     function render(now) {
       frame = 0;
-      const delta = previous ? Math.min((now - previous) / 1000, .05) : .016;
+      const delta = previous ? Math.min((now - previous) / 1000, .25) : .016;
       if (!motion.matches && previous && now - previous < 30) { schedule(); return; }
       previous = now;
       if (!motion.matches) time += delta;
-      world.tick(time, delta, live.current.state, motion.matches, hovered);
+      world.tick(time, delta, dragAngle === null ? live.current.state : { ...live.current.state, previewAngle: dragAngle }, motion.matches, hovered);
       renderer.toneMappingExposure = ambience.exposure;
       renderer.render(scene, camera);
       if (!motion.matches) schedule();
@@ -55,7 +55,7 @@ export default function ChapterScene({ chapterId, state, onAction }) {
       camera.position.set(0, 2.25, Math.min(distance, 14));
       camera.lookAt(0, 1.03, 0);
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(Math.min(window.devicePixelRatio, 2), Math.sqrt(1800000 / (width * height))));
       renderer.setSize(width, height);
       if (world.particles?.material.uniforms.ratio) world.particles.material.uniforms.ratio.value = renderer.getPixelRatio();
       schedule();
@@ -70,6 +70,17 @@ export default function ChapterScene({ chapterId, state, onAction }) {
       return object?.userData.action || false;
     }
     function move(event) {
+      if (press?.action === "mirror" && press.id === event.pointerId && !live.current.state.solved) {
+        const distance = event.clientX - press.x;
+        dragAngle = live.current.state.angle + THREE.MathUtils.clamp(distance / 65, -1, 1);
+        const step = Math.floor(Math.abs(distance) / 22);
+        if (step > 0 && step !== dragTone) {
+          dragTone = step;
+          live.current.onPreviewSound?.("mirrorStep", dragAngle);
+        }
+        schedule();
+        return;
+      }
       hovered = hit(event);
       canvas.style.cursor = hovered && !live.current.state.solved ? "pointer" : "default";
       canvas.dataset.cursor = hovered && !live.current.state.solved ? "EXAMINAR" : "";
@@ -78,11 +89,13 @@ export default function ChapterScene({ chapterId, state, onAction }) {
     function down(event) {
       if (event.button !== 0) return;
       press = { x: event.clientX, y: event.clientY, action: hit(event), id: event.pointerId };
+      dragAngle = null; dragTone = 0;
       if (press.action) canvas.setPointerCapture(event.pointerId);
     }
     function up(event) {
       if (!press || press.id !== event.pointerId) return;
       const dx = event.clientX - press.x, dy = event.clientY - press.y;
+      dragAngle = null;
       if (press.action === "mirror" && Math.abs(dx) > 18 && Math.abs(dy) < 100) {
         live.current.onAction(dx > 0 ? "right" : "left");
       } else if (Math.hypot(dx, dy) < 12 && press.action && hit(event) === press.action) {
@@ -92,7 +105,7 @@ export default function ChapterScene({ chapterId, state, onAction }) {
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
       schedule();
     }
-    function cancel() { press = null; }
+    function cancel() { press = null; dragAngle = null; dragTone = 0; schedule(); }
     function leave() { hovered = false; canvas.dataset.cursor = ""; schedule(); }
     function visibility() { previous = 0; if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else schedule(); }
     const observer = new ResizeObserver(resize);

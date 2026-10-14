@@ -5,7 +5,7 @@ export const chapters = [
     title: "Los cuentos también tienen capas.",
     copy: "Entre raíces y niebla, el pantano guarda una página que el reino preferiría olvidar: nadie puede ser contado por su apariencia. Una cebolla encantada conserva sus palabras.",
     clueId: "cebolla-encantada", clueLabel: "Cebolla encantada",
-    instruction: "Tocá la cebolla o usá «Examinar la cebolla». Sus capas revelarán la primera página.",
+    instruction: "Tocá la cebolla o usá «Abrir capa» ocho veces. Cada capa revela una palabra; la octava devuelve la primera página.",
     color: "#8fae52", accent: "#d9c078",
   },
   {

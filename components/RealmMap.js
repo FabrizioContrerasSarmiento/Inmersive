@@ -4,9 +4,11 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import Link from "next/link";
 import { chapters, isChapterUnlocked } from "@/data/chapters";
+import { useNarrative } from "@/components/NarrativeRuntime";
 
 export default function RealmMap({ discovered }) {
   const map = useRef(null);
+  const { playSound } = useNarrative();
   const unlocked = (index) => isChapterUnlocked(index, discovered);
   const progress = chapters.filter((chapter) => discovered.has(chapter.clueId)).length;
   useEffect(() => {
@@ -17,10 +19,10 @@ export default function RealmMap({ discovered }) {
         gsap.fromTo(path, { strokeDasharray: length, strokeDashoffset: length }, { strokeDashoffset: 0, duration: 1.25, delay: .3 + index * .35, ease: "power1.inOut" });
       });
       const newest = map.current.querySelector(`.place-${chapters[Math.min(progress, 2)].id}.is-revealed .map-pin`);
-      if (newest) gsap.fromTo(newest, { scale: .85, filter: "brightness(1)" }, { scale: 1.08, filter: "brightness(1.25)", duration: .85, delay: .6, repeat: 3, yoyo: true, clearProps: "all" });
+      if (newest) gsap.fromTo(newest, { scale: .85, filter: "brightness(1)" }, { scale: 1.08, filter: "brightness(1.25)", duration: .85, delay: .6, repeat: 3, yoyo: true, clearProps: "all", onStart: () => { if (progress) playSound("seal"); } });
     });
     return () => media.revert();
-  }, [progress]);
+  }, [progress, playSound]);
   return (
     <section className="enchanted-map" ref={map} aria-labelledby="map-title">
       <div className="map-inscription"><span className="folio">Atlas de las páginas perdidas</span><h1 id="map-title">El mapa encantado</h1><p>Una página revela el siguiente camino.</p></div>

@@ -12,7 +12,7 @@ import BookScene from "@/components/BookScene";
 import RealmMap from "@/components/RealmMap";
 
 export default function Experience({ initialChapterId = null, view = "portada" }) {
-  const { navigate } = useNarrative();
+  const { navigate, playSound } = useNarrative();
   const [authOpen, setAuthOpen] = useState(false);
   const [resetError, setResetError] = useState("");
   const [resetting, setResetting] = useState(false);
@@ -30,6 +30,11 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   function handleDiscover() {
     if (!chapter || isDiscovered || !chapterUnlocked) return;
     discover(chapter.clueId);
+  }
+
+  function turnCollection(direction) {
+    setLeaf((current) => Math.max(0, Math.min(2, current + direction)));
+    playSound("paper");
   }
 
   async function handleReset() {
@@ -56,7 +61,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
 
       {currentView === "portada" && <section className="threshold" aria-labelledby="book-title">
         <h1 id="book-title" className="ambient-title">Shrek <span>Las páginas perdidas</span></h1>
-        <BookScene onOpened={setBookOpened} />
+        <BookScene onOpened={setBookOpened} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />
         {bookOpened && <Link className="page-bookmark" data-cursor="VIAJAR" href="/prologo">Entrar al prólogo <span aria-hidden="true">→</span></Link>}
       </section>}
 
@@ -73,7 +78,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
           <span className="folio">{selected.label} · Página {selected.number}</span><h1>{selected.clueLabel}</h1>
           <p className="story-line">{discovered.has(selected.clueId) ? selected.title : "Sólo queda la marca de una página arrancada."}</p>
           <Link className="ink-action" href={discovered.has(selected.clueId) ? `/archivo/${selected.id}` : "/mapa"}>{discovered.has(selected.clueId) ? "Volver al recuerdo" : "Buscar su rastro"} →</Link>
-          <div className="page-turns"><button disabled={leaf === 0} onClick={() => setLeaf(leaf - 1)} aria-label="Página anterior">←</button><span>{leaf + 1} / 3</span><button disabled={leaf === 2} onClick={() => setLeaf(leaf + 1)} aria-label="Página siguiente">→</button></div>
+          <div className="page-turns"><button disabled={leaf === 0} onClick={() => turnCollection(-1)} aria-label="Página anterior">←</button><span>{leaf + 1} / 3</span><button disabled={leaf === 2} onClick={() => turnCollection(1)} aria-label="Página siguiente">→</button></div>
           {complete && <Link className="ink-action" href="/final">Romper el sello del final →</Link>}
           <details className="colophon"><summary>Notas al margen</summary><p>Experiencia académica · UMAI. Inspirada en Shrek, DreamWorks Animation. Relato y gráficos propios.</p><button onClick={handleReset} disabled={resetting}>{resetting ? "Borrando…" : "Borrar las huellas del viaje"}</button></details>
           {resetError && <p role="alert">{resetError}</p>}
