@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { chapters, isChapterUnlocked } from "@/data/chapters";
 import { useNarrative } from "@/components/NarrativeRuntime";
 
@@ -15,10 +14,11 @@ const regions = {
 export default function RealmMap({ discovered }) {
   const [announcement, setAnnouncement] = useState("");
   const [activeBlocked, setActiveBlocked] = useState("");
-  const { playSound } = useNarrative();
+  const { navigate, playSound } = useNarrative();
 
   function blockedMessage(index) {
-    return index === 1 ? "Primero encontrá la Cebolla encantada" : "Primero recuperá el Pergamino real";
+    const previousRealm = index === 1 ? "Pantano" : "Duloc";
+    return `Completá ${previousRealm} para desbloquearlo`;
   }
 
   function reportBlocked(chapter, index) {
@@ -26,6 +26,14 @@ export default function RealmMap({ discovered }) {
     setAnnouncement(message);
     setActiveBlocked(chapter.id);
     playSound("seal");
+  }
+
+  function activateChapter(chapter, index) {
+    if (!isChapterUnlocked(index, discovered)) {
+      reportBlocked(chapter, index);
+      return;
+    }
+    navigate(`/archivo/${chapter.id}`);
   }
 
   useEffect(() => {
@@ -41,10 +49,11 @@ export default function RealmMap({ discovered }) {
         const region = regions[chapter.id];
         const unlocked = isChapterUnlocked(index, discovered);
         const tooltip = unlocked ? region.label : blockedMessage(index);
+        const messageId = `map-lock-${chapter.id}`;
         const shared = { className: "map-hotspot", style: region.style, "data-chapter": chapter.id, "data-tooltip": tooltip, "data-cursor": unlocked ? "VIAJAR" : "SELLADO", "data-revealed": activeBlocked === chapter.id };
-        return unlocked
-          ? <Link key={chapter.id} {...shared} href={`/archivo/${chapter.id}`} aria-label={`Viajar a ${region.label}`}><span className="visually-hidden">Viajar a {region.label}</span></Link>
-          : <button key={chapter.id} {...shared} type="button" aria-disabled="true" aria-label={`${region.label}. ${blockedMessage(index)}`} onClick={() => reportBlocked(chapter, index)}><span className="map-seal" aria-hidden="true">SELLADO</span><span className="visually-hidden">{blockedMessage(index)}</span></button>;
+        return <button key={chapter.id} {...shared} type="button" aria-disabled={unlocked ? undefined : "true"} aria-describedby={unlocked ? undefined : messageId} aria-label={unlocked ? `Viajar a ${region.label}` : `${region.label}. ${tooltip}`} title={tooltip} onClick={() => activateChapter(chapter, index)}>
+          {unlocked ? <span className="visually-hidden">Viajar a {region.label}</span> : <span className="map-lock"><span className="map-lock-icon" aria-hidden="true">🔒</span><span id={messageId}>{tooltip}</span></span>}
+        </button>;
       })}
     </div>
     <p className="visually-hidden" role="status" aria-live="polite">{announcement}</p>

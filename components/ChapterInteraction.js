@@ -22,7 +22,7 @@ export default function ChapterInteraction({ chapter, onDiscover }) {
   const inscription = useRef(null);
   const { navigate, playSound } = useNarrative();
   useEffect(() => { onFound.current = onDiscover; }, [onDiscover]);
-  useEffect(() => () => { delayed.current?.kill(); errorReset.current?.kill(); }, []);
+  useEffect(() => () => { window.clearTimeout(delayed.current); errorReset.current?.kill(); }, []);
   const act = useCallback((action) => {
     if (current.current.solved) return;
     const next = { ...current.current, feedback: "" };
@@ -60,9 +60,9 @@ export default function ChapterInteraction({ chapter, onDiscover }) {
       playSound(chapter.id === "castillo" ? "mirrorResolve" : "magic");
       // Persist immediately so leaving during the celebration never loses a page.
       onFound.current();
-      delayed.current = gsap.delayedCall(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : .7, () => {
+      delayed.current = window.setTimeout(() => {
         setReward(true);
-      });
+      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700);
     }
   }, [chapter.id, playSound]);
 
@@ -90,6 +90,6 @@ export default function ChapterInteraction({ chapter, onDiscover }) {
       </div>
     </div>
     <details className="field-note"><summary>Leer la inscripción</summary><p>{chapter.copy}</p><p>{chapter.instruction}</p></details>
-    {reward && <RewardFeedback clue={chapter.clueLabel} onFinished={() => { setReward(false); if (chapter.id === "castillo") navigate("/final"); }} />}
+    {reward && <RewardFeedback clue={chapter.clueLabel} onFinished={() => { setReward(false); navigate(chapter.id === "castillo" ? "/final" : "/mapa"); }} />}
   </section>;
 }

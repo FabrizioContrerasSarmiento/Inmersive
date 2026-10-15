@@ -39,6 +39,12 @@ export default function NarrativeRuntime({ children }) {
     playSound(`travel${journey[0].toUpperCase()}${journey.slice(1)}`);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { router.push(href); return; }
     pending.current = true;
+    let committed = false;
+    const commitNavigation = () => {
+      if (committed) return;
+      committed = true;
+      router.push(href);
+    };
     const panels = curtain.current.children;
     curtain.current.dataset.journey = journey;
     curtain.current.style.pointerEvents = "auto";
@@ -48,12 +54,14 @@ export default function NarrativeRuntime({ children }) {
     const to = vertical ? { yPercent: 0, duration: .42 } : journey === "castillo" ? { scaleX: 1, opacity: 1, duration: .42 } : journey === "book" ? { rotationY: 0, opacity: 1, duration: .4 } : { xPercent: 0, duration: .32 };
     transition.current = gsap.timeline().set(panels, from).to(panels, {
       ...to, stagger: journey === "duloc" ? .035 : .065, ease: journey === "duloc" ? "power3.in" : "power2.inOut",
-      onComplete: () => router.push(href),
+      onComplete: commitNavigation,
     });
-    // Navigation errors must never leave an opaque curtain blocking the page.
+    // Route changes must not depend exclusively on GSAP's ticker. The commit is
+    // idempotent, so this only acts when the transition did not finish normally.
     timeout.current = window.setTimeout(() => {
-      gsap.set(panels, { xPercent: 105, yPercent: 0, scaleX: 1, opacity: 1, rotationY: 0 }); curtain.current.style.pointerEvents = "none"; pending.current = false;
-    }, 5000);
+      transition.current?.kill();
+      commitNavigation();
+    }, 1200);
   }, [playSound, router]);
 
   useEffect(() => {

@@ -174,12 +174,17 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     const turnPivot = new THREE.Group(); turnPivot.position.set(-1.035, 0, 0.295); turnPivot.visible = false; book.add(turnPivot);
     const turnFrontMaterial = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.FrontSide });
     const turnBackMaterial = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.BackSide });
-    const turnGeometry = pageGeometry.clone();
-    turnGeometry.clearGroups();
-    turnGeometry.addGroup(0, turnGeometry.index.count, 0);
-    turnGeometry.addGroup(0, turnGeometry.index.count, 1);
-    const turningSheet = new THREE.Mesh(turnGeometry, [turnFrontMaterial, turnBackMaterial]);
-    turningSheet.position.x = 1.05; turnPivot.add(turningSheet);
+    const turnFrontGeometry = pageGeometry.clone();
+    const turnBackGeometry = pageGeometry.clone();
+    const backUvs = turnBackGeometry.getAttribute("uv");
+    // Looking at a plane from behind reverses its horizontal axis. Give the
+    // reverse its own UVs so the next/previous page remains readable mid-turn.
+    for (let index = 0; index < backUvs.count; index += 1) backUvs.setX(index, 1 - backUvs.getX(index));
+    backUvs.needsUpdate = true;
+    const turningFront = new THREE.Mesh(turnFrontGeometry, turnFrontMaterial);
+    const turningBack = new THREE.Mesh(turnBackGeometry, turnBackMaterial);
+    turningFront.position.x = 1.05; turningBack.position.x = 1.05;
+    turnPivot.add(turningFront, turningBack);
 
     function hotspot(action, width, height, x, y) {
       const material = makeHotspotMaterial();
