@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--black); color: var(--ink); }
 body, input { font-family: var(--font-fell), Georgia, serif; }
-button, .folio, .margin-link, .page-seals, .save-mark, .traveler-seal, .map-destination, .map-index summary, .page-help { font-family: var(--font-marcellus), Georgia, serif; }
+button, .folio, .margin-link, .save-mark, .traveler-seal, .map-destination, .map-index summary, .page-help { font-family: var(--font-marcellus), Georgia, serif; }
 h1, h2, .initial-letter { font-family: var(--font-uncial), Georgia, serif; }
 a { color: inherit; text-underline-offset: 5px; }
 button { font: inherit; font-family: var(--font-marcellus), Georgia, serif; color: inherit; cursor: pointer; }
@@ -18,11 +18,8 @@ p { line-height: 1.65; }
 @keyframes mist { to { transform: translate(4%, -3%); } }
 .loading { height: 100svh; display: grid; place-items: center; color: var(--gold); font-style: italic; }
 .folio { display: block; font-size: 12px; letter-spacing: .01em; }
-.margin-link, .page-seals, .save-mark, .traveler-seal { position: absolute; z-index: 15; }
+.margin-link, .save-mark, .traveler-seal { position: absolute; z-index: 15; }
 .margin-link { top: max(25px, env(safe-area-inset-top)); left: 30px; font-size: 13px; text-decoration: none; color: var(--gold); }
-.page-seals { right: 30px; top: 20px; display: flex; gap: 8px; text-decoration: none; }
-.page-seals span { width: 25px; height: 34px; display: grid; place-items: center; border: 1px solid #c3ac7960; color: #c3ac79; font-size: 10px; border-radius: 1px 1px 8px 1px; }
-.page-seals .recovered { background: #b49249; color: #1d281b; box-shadow: 0 0 20px #d4ac5520; }
 .save-mark { left: 28px; bottom: 18px; font-size: 10px; color: #b9b298; letter-spacing: .07em; }
 .traveler-seal { right: 24px; bottom: 14px; background: #6e352d; border: 1px solid #b58763; border-radius: 50%; width: 52px; height: 52px; font-size: 11px; }
 .threshold, .book-scene, .book-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -127,8 +124,6 @@ p { line-height: 1.65; }
   .book-scene[data-book-state='open'] .book-caption { bottom: 22px; left: 16px; transform: none; width: 60%; font-size: 11px; text-align: left; }
   .page-bookmark { right: 8%; bottom: 18%; font-size: 12px; padding: 18px 12px 24px; }
   .margin-link { left: 17px; top: 22px; font-size: 11px; }
-  .page-seals { right: 16px; top: 16px; gap: 5px; }
-  .page-seals span { width: 20px; height: 30px; font-size: 9px; }
   .save-mark { left: 16px; bottom: 14px; font-size: 9px; }
   .manuscript { inset: 10svh 5vw 8svh; display: block; }
   .binding { left: 8px; width: 12px; opacity: .5; }

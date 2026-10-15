@@ -53,9 +53,6 @@ export default function Experience({ initialChapterId = null, view = "portada" }
       <div className="atmosphere" aria-hidden="true" />
       {showStoryChrome && <>
         <Link className="margin-link return-map" href={currentView === "mapa" ? "/" : "/mapa"}>{currentView === "mapa" ? "← Cerrar el atlas" : "← Volver al mapa"}</Link>
-        <Link className="page-seals" data-cursor="EXAMINAR" href="/coleccion" aria-label={`Colección: ${chapters.filter((item) => discovered.has(item.clueId)).length} de 3 páginas recuperadas`}>
-          {chapters.map((item) => <span key={item.id} className={discovered.has(item.clueId) ? "recovered" : ""} aria-hidden="true">{item.number}</span>)}
-        </Link>
         <span className="save-mark" title={syncState === "cloud" ? "Progreso guardado en la nube" : "Progreso guardado en este dispositivo"}>{syncState === "cloud" ? "✧ Memoria del reino" : "◇ Memoria local"}</span>
         {firebaseConfigured && <button className="traveler-seal" onClick={() => setAuthOpen(true)} aria-label={`Registro de viajeros: ${authUser?.displayName || authUser?.email || "invitado"}`}>Tu sello</button>}
       </>}
@@ -77,7 +74,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
         <div className="reading-leaf" key={selected.id}>
           <span className="folio">{selected.label} · Página {selected.number}</span><h1>{selected.clueLabel}</h1>
           <p className="story-line">{discovered.has(selected.clueId) ? selected.title : "Sólo queda la marca de una página arrancada."}</p>
-          <Link className="ink-action" href={discovered.has(selected.clueId) ? `/archivo/${selected.id}` : "/mapa"}>{discovered.has(selected.clueId) ? "Volver al recuerdo" : "Buscar su rastro"} →</Link>
+          <Link className="ink-action" href="/mapa">{discovered.has(selected.clueId) ? "Volver al mapa" : "Buscar su rastro"} →</Link>
           <div className="page-turns"><button disabled={leaf === 0} onClick={() => turnCollection(-1)} aria-label="Página anterior">←</button><span>{leaf + 1} / 3</span><button disabled={leaf === 2} onClick={() => turnCollection(1)} aria-label="Página siguiente">→</button></div>
           {complete && <Link className="ink-action" href="/final">Romper el sello del final →</Link>}
           <details className="colophon"><summary>Notas al margen</summary><p>Experiencia académica · UMAI. Inspirada en Shrek, DreamWorks Animation. Relato y gráficos propios.</p><button onClick={handleReset} disabled={resetting}>{resetting ? "Borrando…" : "Borrar las huellas del viaje"}</button></details>
