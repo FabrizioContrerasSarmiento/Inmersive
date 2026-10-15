@@ -12,8 +12,8 @@ const symbolNames = { sol: "Sol", corona: "Corona", llave: "Llave" };
 const symbolGlyphs = { sol: "☼", corona: "♛", llave: "⚿" };
 const onionWords = ["Nadie", "es", "solo", "lo", "que", "parece", "por", "fuera"];
 
-export default function ChapterInteraction({ chapter, discovered, onDiscover }) {
-  const [state, setState] = useState({ solved: discovered, layerCount: discovered ? 8 : 0, symbolCount: discovered ? 3 : 0, angle: discovered ? 2 : -3, feedback: "" });
+export default function ChapterInteraction({ chapter, onDiscover }) {
+  const [state, setState] = useState({ solved: false, layerCount: 0, symbolCount: 0, angle: -3, feedback: "" });
   const [reward, setReward] = useState(false);
   const current = useRef(state);
   const onFound = useRef(onDiscover);
@@ -23,13 +23,6 @@ export default function ChapterInteraction({ chapter, discovered, onDiscover }) 
   const { playSound } = useNarrative();
   useEffect(() => { onFound.current = onDiscover; }, [onDiscover]);
   useEffect(() => () => { delayed.current?.kill(); errorReset.current?.kill(); }, []);
-  useEffect(() => {
-    if (!discovered || current.current.solved) return;
-    const update = { ...current.current, solved: true, layerCount: 8, symbolCount: 3, angle: 2 };
-    current.current = update;
-    queueMicrotask(() => setState(update));
-  }, [discovered]);
-
   const act = useCallback((action) => {
     if (current.current.solved) return;
     const next = { ...current.current, feedback: "" };

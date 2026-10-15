@@ -6,7 +6,6 @@ import { chapters, isChapterUnlocked } from "@/data/chapters";
 import { useProgress } from "@/hooks/useProgress";
 import AuthPanel from "@/components/AuthPanel";
 import ChapterInteraction from "@/components/ChapterInteraction";
-import Prologue from "@/components/Prologue";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import BookScene from "@/components/BookScene";
 import RealmMap from "@/components/RealmMap";
@@ -26,6 +25,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   const isDiscovered = chapter ? discovered.has(chapter.clueId) : false;
   const chapterUnlocked = isChapterUnlocked(chapterIndex, discovered);
   const selected = chapters[leaf];
+  const showStoryChrome = !["portada", "prologo", "mapa"].includes(currentView);
 
   function handleDiscover() {
     if (!chapter || isDiscovered || !chapterUnlocked) return;
@@ -50,7 +50,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   return (
     <main className={`experience state-${currentView}`}>
       <div className="atmosphere" aria-hidden="true" />
-      {currentView !== "portada" && <>
+      {showStoryChrome && <>
         <Link className="margin-link return-map" href={currentView === "mapa" ? "/" : "/mapa"}>{currentView === "mapa" ? "← Cerrar el atlas" : "← Volver al mapa"}</Link>
         <Link className="page-seals" data-cursor="EXAMINAR" href="/coleccion" aria-label={`Colección: ${chapters.filter((item) => discovered.has(item.clueId)).length} de 3 páginas recuperadas`}>
           {chapters.map((item) => <span key={item.id} className={discovered.has(item.clueId) ? "recovered" : ""} aria-hidden="true">{item.number}</span>)}
@@ -59,13 +59,12 @@ export default function Experience({ initialChapterId = null, view = "portada" }
         {firebaseConfigured && <button className="traveler-seal" onClick={() => setAuthOpen(true)} aria-label={`Registro de viajeros: ${authUser?.displayName || authUser?.email || "invitado"}`}>Tu sello</button>}
       </>}
 
-      {currentView === "portada" && <section className="threshold" aria-labelledby="book-title">
-        <h1 id="book-title" className="ambient-title">Shrek <span>Las páginas perdidas</span></h1>
+      {currentView === "portada" && <section className="threshold" aria-label="Shrek: Las páginas perdidas">
+        {!bookOpened && <h1 className="ambient-title">Shrek <span>Las páginas perdidas</span></h1>}
         <BookScene onOpened={setBookOpened} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />
-        {bookOpened && <Link className="page-bookmark" data-cursor="VIAJAR" href="/prologo">Entrar al prólogo <span aria-hidden="true">→</span></Link>}
       </section>}
 
-      {currentView === "prologo" && <Prologue />}
+      {currentView === "prologo" && <BookScene reader initialSpread={1} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />}
 
       {currentView === "mapa" && <RealmMap discovered={discovered} />}
 

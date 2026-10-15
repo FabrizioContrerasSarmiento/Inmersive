@@ -14,35 +14,48 @@ export default function ChapterScene({ chapterId, state, onAction, onPreviewSoun
   useEffect(() => { live.current = { state, onAction, onPreviewSound }; refresh.current(); }, [state, onAction, onPreviewSound]);
   useEffect(() => {
     const container = host.current;
+    let disposed = false;
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); }
-    catch { queueMicrotask(() => setUnavailable(true)); return; }
+    catch {
+      queueMicrotask(() => { if (!disposed) setUnavailable(true); });
+      return () => { disposed = true; };
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     const canvas = renderer.domElement;
-    canvas.setAttribute("aria-hidden", "true");
+    canvas.setAttribute("role", "img");
     container.appendChild(canvas);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 1, .1, 70);
     const world = createChapterWorld(scene, chapterId);
+    canvas.setAttribute("aria-label", world.label);
     const ambience = { exposure: .55 };
     const entry = gsap.matchMedia();
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const pointerTarget = new THREE.Vector2();
+    const pointerSmooth = new THREE.Vector2();
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0, previous = 0, time = 0, hovered = false, press = null, dragAngle = null, dragTone = 0, disposed = false;
+    let frame = null, previous = 0, time = 0, hovered = false, press = null, dragAngle = null, dragTone = 0;
     function schedule() {
-      if (!frame && !disposed && !document.hidden) frame = requestAnimationFrame(render);
+      if (frame === null && !disposed && !document.hidden) frame = requestAnimationFrame(render);
     }
     function render(now) {
-      frame = 0;
+      frame = null;
+      if (disposed) return;
       const delta = previous ? Math.min((now - previous) / 1000, .25) : .016;
       if (!motion.matches && previous && now - previous < 30) { schedule(); return; }
       previous = now;
       if (!motion.matches) time += delta;
-      world.tick(time, delta, dragAngle === null ? live.current.state : { ...live.current.state, previewAngle: dragAngle }, motion.matches, hovered);
+      if (motion.matches) pointerSmooth.copy(pointerTarget);
+      else {
+        pointerSmooth.x = THREE.MathUtils.damp(pointerSmooth.x, pointerTarget.x, 7, delta);
+        pointerSmooth.y = THREE.MathUtils.damp(pointerSmooth.y, pointerTarget.y, 7, delta);
+      }
+      world.tick(time, delta, dragAngle === null ? live.current.state : { ...live.current.state, previewAngle: dragAngle }, motion.matches, hovered, pointerSmooth);
       renderer.toneMappingExposure = ambience.exposure;
       renderer.render(scene, camera);
       if (!motion.matches) schedule();
@@ -63,6 +76,7 @@ export default function ChapterScene({ chapterId, state, onAction, onPreviewSoun
     function hit(event) {
       const bounds = canvas.getBoundingClientRect();
       pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, -(event.clientY - bounds.top) / bounds.height * 2 + 1);
+      pointerTarget.copy(pointer);
       raycaster.setFromCamera(pointer, camera);
       const intersection = raycaster.intersectObjects(world.interactive, true)[0];
       let object = intersection?.object;
@@ -106,8 +120,13 @@ export default function ChapterScene({ chapterId, state, onAction, onPreviewSoun
       schedule();
     }
     function cancel() { press = null; dragAngle = null; dragTone = 0; schedule(); }
-    function leave() { hovered = false; canvas.dataset.cursor = ""; schedule(); }
-    function visibility() { previous = 0; if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else schedule(); }
+    function leave() { hovered = false; pointerTarget.set(0, 0); canvas.dataset.cursor = ""; schedule(); }
+    function stopFrame() {
+      if (frame === null) return;
+      cancelAnimationFrame(frame);
+      frame = null;
+    }
+    function visibility() { previous = 0; if (document.hidden) stopFrame(); else schedule(); }
     const observer = new ResizeObserver(resize);
     observer.observe(container);
     canvas.addEventListener("pointermove", move);
@@ -126,7 +145,7 @@ export default function ChapterScene({ chapterId, state, onAction, onPreviewSoun
     return () => {
       disposed = true;
       refresh.current = () => {};
-      cancelAnimationFrame(frame);
+      stopFrame();
       entry.revert();
       observer.disconnect();
       canvas.removeEventListener("pointermove", move);
@@ -148,6 +167,9 @@ export default function ChapterScene({ chapterId, state, onAction, onPreviewSoun
       });
       textures.forEach((texture) => texture.dispose());
       geometries.forEach((geometry) => geometry.dispose());
+      scene.clear();
+      renderer.setAnimationLoop(null);
+      renderer.renderLists.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
