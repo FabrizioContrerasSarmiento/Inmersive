@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { useNarrative } from "@/components/NarrativeRuntime";
 
 const SPREADS = ["/spread-01.png", "/spread-02.png", "/spread-03.png", "/spread-04.png"];
 const LAST_SPREAD = SPREADS.length - 1;
-const COVER_OPEN_ANGLE = -Math.PI * 0.96;
+const COVER_OPEN_ANGLE = -Math.PI;
 const PAGE_TURN_ANGLE = -Math.PI;
 const clampSpread = (index) => Math.max(0, Math.min(LAST_SPREAD, index));
 
@@ -83,7 +83,16 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
   const onOpenedRef = useRef(onOpened);
   const coverLabel = useRef(null);
   const [phase, setPhase] = useState(reader ? "open" : "closed");
-  const [spread, setSpread] = useState(clampSpread(initialSpread));
+  const [pageStore] = useState(() => {
+    let index = clampSpread(initialSpread);
+    const listeners = new Set();
+    return {
+      getSnapshot: () => index,
+      subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
+      set: (next) => { const value = clampSpread(next); if (value !== index) { index = value; listeners.forEach((listener) => listener()); } },
+    };
+  });
+  const spread = useSyncExternalStore(pageStore.subscribe, pageStore.getSnapshot, pageStore.getSnapshot);
   const [texturesReady, setTexturesReady] = useState(false);
   const [textureError, setTextureError] = useState(false);
   const [renderError, setRenderError] = useState(false);
@@ -95,7 +104,7 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
 
   useEffect(() => {
     const mount = mountRef.current;
-    let disposed = false, requested = reader, completed = reader, currentSpread = clampSpread(initialSpread);
+    let disposed = false, requested = reader, completed = reader;
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); }
     catch {
@@ -131,8 +140,8 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     pageGlow.position.z = -0.7; scene.add(pageGlow);
     const coverPrint = new THREE.MeshStandardMaterial({ map: textures[0], roughness: 0.86 });
     const loadingMap = textures[1];
-    const leftPrint = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.DoubleSide });
-    const rightPrint = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.DoubleSide });
+    const leftPrint = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.FrontSide });
+    const rightPrint = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.FrontSide });
     const lining = new THREE.MeshStandardMaterial({ color: "#b8a170", roughness: 1 });
     const ribbonMaterial = new THREE.MeshStandardMaterial({ color: "#693c2d", roughness: 1 });
 
@@ -147,7 +156,7 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
 
     const pageGeometry = new THREE.PlaneGeometry(2.1, 2.8);
     const leftGeometry = pageGeometry.clone();
-    const rightPage = new THREE.Mesh(pageGeometry, rightPrint); rightPage.position.set(0.015, 0, 0.252); book.add(rightPage);
+    const rightPage = new THREE.Mesh(pageGeometry, rightPrint); rightPage.position.set(0.015, 0, 0.265); book.add(rightPage);
     box(book, 0.16, 0.65, 0.012, ribbonMaterial, 0.55, -1.56, -0.23);
 
     const hinge = new THREE.Group(); hinge.position.set(-1.13, 0, 0.33); book.add(hinge);
@@ -161,11 +170,15 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     const seal = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.013, 8, 48), gold); seal.position.set(1.13, 0.76, 0.08); hinge.add(seal);
     const seed = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), gold); seed.scale.set(0.65, 1.45, 0.2); seed.position.set(1.13, 0.76, 0.1); hinge.add(seed);
 
-    const turnPivot = new THREE.Group(); turnPivot.position.set(-1.065, 0, 0.275); turnPivot.visible = false; book.add(turnPivot);
+    const turnPivot = new THREE.Group(); turnPivot.position.set(-1.035, 0, 0.295); turnPivot.visible = false; book.add(turnPivot);
     const turnFrontMaterial = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.FrontSide });
-    const turnBackMaterial = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.FrontSide });
-    const turnFront = new THREE.Mesh(pageGeometry, turnFrontMaterial); turnFront.position.set(1.05, 0, 0.012); turnPivot.add(turnFront);
-    const turnBack = new THREE.Mesh(leftGeometry, turnBackMaterial); turnBack.position.set(1.05, 0, -0.012); turnBack.rotation.y = Math.PI; turnPivot.add(turnBack);
+    const turnBackMaterial = new THREE.MeshStandardMaterial({ map: loadingMap, roughness: 0.9, side: THREE.BackSide });
+    const turnGeometry = pageGeometry.clone();
+    turnGeometry.clearGroups();
+    turnGeometry.addGroup(0, turnGeometry.index.count, 0);
+    turnGeometry.addGroup(0, turnGeometry.index.count, 1);
+    const turningSheet = new THREE.Mesh(turnGeometry, [turnFrontMaterial, turnBackMaterial]);
+    turningSheet.position.x = 1.05; turnPivot.add(turningSheet);
 
     function hotspot(action, width, height, x, y) {
       const material = makeHotspotMaterial();
@@ -199,16 +212,16 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     function schedule() { if (!disposed && frameId === null && !document.hidden) frameId = requestAnimationFrame(animate); }
     function setMaterialMap(material, texture) { material.map = texture || loadingMap; material.needsUpdate = true; }
     function syncHotspots() {
-      enterHotspot.visible = loaded && completed && !turn && currentSpread === 0;
-      mapHotspot.visible = loaded && completed && !turn && currentSpread === 3;
+      enterHotspot.visible = loaded && completed && !turn && pageStore.getSnapshot() === 0;
+      mapHotspot.visible = loaded && completed && !turn && pageStore.getSnapshot() === 3;
       canvas.dataset.cursor = ""; canvas.style.cursor = "default"; hoveredAction = "";
-      canvas.parentElement?.setAttribute("aria-label", `Libro abierto, apertura ${currentSpread + 1} de 4.`);
+      canvas.parentElement?.setAttribute("aria-label", `Libro abierto, apertura ${pageStore.getSnapshot() + 1} de 4.`);
     }
     function applySpread(index) {
-      currentSpread = clampSpread(index);
-      const pair = spreadTextures[currentSpread];
+      const next = clampSpread(index);
+      const pair = spreadTextures[next];
       setMaterialMap(leftPrint, pair?.[0]); setMaterialMap(rightPrint, pair?.[1]);
-      setSpread(currentSpread); syncHotspots(); schedule();
+      pageStore.set(next); syncHotspots(); schedule();
     }
     function finishOpening() {
       if (completed || disposed) return;
@@ -225,8 +238,11 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     function startTurn(requestedDirection) {
       const direction = Math.sign(requestedDirection);
       if (direction !== -1 && direction !== 1) return false;
+      const currentSpread = pageStore.getSnapshot();
       const destination = currentSpread + direction;
       if (!loaded || !completed || turn || destination < 0 || destination > LAST_SPREAD) return false;
+      turn = { direction, destination, progress: 0, duration: 0.82 };
+      pointerStart = null; hoveredAction = ""; canvas.style.cursor = "default"; canvas.dataset.cursor = "";
       playRef.current("page"); hotspots.forEach((object) => { object.visible = false; });
       const current = spreadTextures[currentSpread], next = spreadTextures[destination];
       if (direction > 0) {
@@ -234,15 +250,15 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
       } else {
         setMaterialMap(leftPrint, next[0]); setMaterialMap(turnFrontMaterial, next[1]); setMaterialMap(turnBackMaterial, current[0]); turnPivot.rotation.y = PAGE_TURN_ANGLE;
       }
-      turn = { direction, destination, progress: 0, duration: 0.82 };
       turnPivot.visible = true; setPhase("turning"); schedule();
       return true;
     }
     function activate(action) {
+      if (turn || disposed) return;
       if (action === "enter") { if (reader) startTurn(1); else navigateRef.current("/prologo"); }
       if (action === "map") navigateRef.current("/mapa");
     }
-    function highlight(action, active) { hoveredAction = active ? action : ""; canvas.style.cursor = active ? "pointer" : "default"; canvas.dataset.cursor = active ? "VIAJAR" : ""; schedule(); }
+    function highlight(action, active) { if (turn) return; hoveredAction = active ? action : ""; canvas.style.cursor = active ? "pointer" : "default"; canvas.dataset.cursor = active ? "VIAJAR" : ""; schedule(); }
     function requestOpen() {
       if (requested || disposed) return;
       requested = true; setPhase("opening"); canvas.dataset.cursor = ""; canvas.style.cursor = "default";
@@ -264,6 +280,10 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
       if (requested && progress > 0.7 && soundStep < 3) { soundStep = 3; playRef.current("paper"); }
       const eased = progress * progress * (3 - 2 * progress);
       hinge.rotation.y = COVER_OPEN_ANGLE * eased;
+      // The opened cover and the right stack share a print plane. Otherwise the
+      // turning sheet passes behind the left print halfway through its arc.
+      hinge.position.x = -1.13 + 0.175 * eased;
+      hinge.position.z = 0.33 - 0.136 * eased;
       if (turn) {
         const activeTurn = turn;
         activeTurn.progress = reducedMotion ? 1 : Math.min(1, activeTurn.progress + delta / activeTurn.duration);
@@ -302,24 +322,24 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     function hitHotspot(event) { point(event); return raycaster.intersectObjects(hotspots.filter((object) => object.visible), false)[0]?.object?.userData?.action || ""; }
     function move(event) {
       if (!reducedMotion) { const rect = canvas.getBoundingClientRect(); aim.set(THREE.MathUtils.clamp((event.clientX - rect.left) / rect.width * 2 - 1, -1, 1), THREE.MathUtils.clamp(1 - (event.clientY - rect.top) / rect.height * 2, -1, 1)); }
-      const action = completed ? hitHotspot(event) : !requested && hitBook(event) ? "open" : "";
+      const action = turn ? "" : completed ? hitHotspot(event) : !requested && hitBook(event) ? "open" : "";
       highlight(action, Boolean(action)); schedule();
     }
     function leave() { highlight("", false); pointerStart = null; aim.set(0, 0); schedule(); }
     function down(event) {
       if (event.pointerType === "touch") move(event);
-      if (!event.isPrimary || event.button !== 0) return;
+      if (turn || !event.isPrimary || event.button !== 0) return;
       const action = completed ? hitHotspot(event) : !requested && hitBook(event) ? "open" : "";
       if (action) pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId, action };
     }
     function up(event) {
-      if (!pointerStart || event.pointerId !== pointerStart.id || Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) >= 8) { pointerStart = null; return; }
+      if (turn || !pointerStart || event.pointerId !== pointerStart.id || Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) >= 8) { pointerStart = null; return; }
       const action = completed ? hitHotspot(event) : !requested && hitBook(event) ? "open" : "";
       if (action === pointerStart.action) action === "open" ? requestOpen() : activate(action);
       pointerStart = null;
     }
     function key(event) {
-      if (!reader || !completed || event.target.closest("input,textarea,select,[contenteditable]")) return;
+      if (!reader || !completed || turn || event.target.closest("input,textarea,select,[contenteditable]")) return;
       if (event.key === "ArrowRight") { event.preventDefault(); startTurn(1); }
       if (event.key === "ArrowLeft") { event.preventDefault(); startTurn(-1); }
     }
@@ -329,9 +349,9 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     const loader = new THREE.ImageLoader();
     Promise.all(SPREADS.map((source) => new Promise((resolve) => loader.load(source, (image) => resolve(makeSpreadPair(image, renderer)), undefined, () => resolve(null))))).then((pairs) => {
       if (disposed) { pairs.flat().filter(Boolean).forEach((texture) => texture.dispose()); return; }
-      if (pairs.some((pair) => !pair)) { setTextureError(true); return; }
+      if (pairs.some((pair) => !pair)) { pairs.flat().filter(Boolean).forEach((texture) => texture.dispose()); setTextureError(true); return; }
       pairs.forEach((pair) => { spreadTextures.push(pair); textures.push(...pair); });
-      loaded = true; setTexturesReady(true); applySpread(currentSpread);
+      loaded = true; setTexturesReady(true); applySpread(initialSpread);
     });
 
     const observer = new ResizeObserver(resize); observer.observe(mount);
@@ -353,7 +373,7 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
       textures.forEach((texture) => { texture.dispose(); if (texture.isCanvasTexture && texture.image) { texture.image.width = 1; texture.image.height = 1; } });
       renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     };
-  }, [initialSpread, reader]);
+  }, [initialSpread, pageStore, reader]);
 
   const open = phase === "open" || phase === "turning";
   return <div className="book-scene" data-book-state={phase}>
@@ -362,8 +382,8 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     {renderError && <p className="book-fallback">La vista encantada no está disponible.</p>}
     {!reader && !open && <><p className="book-caption" role="status">{phase === "opening" ? "El libro revela su secreto…" : "Tocá el libro para comenzar"}</p><div className="book-controls"><button className="book-open-button" data-cursor="ABRIR" aria-label="Abrir el libro" disabled={phase !== "closed"} onClick={() => controllerRef.current?.open()}>{phase === "closed" ? "Abrir el libro" : "Abriendo el libro…"}</button></div></>}
     {reader && <nav className="book-navigation" aria-label="Navegación entre aperturas"><button aria-label="Apertura anterior" disabled={!texturesReady || phase === "turning" || spread === 0} onClick={() => controllerRef.current?.turn(-1)}>←</button><button aria-label="Apertura siguiente" disabled={!texturesReady || phase === "turning" || spread === 3} onClick={() => controllerRef.current?.turn(1)}>→</button></nav>}
-    {open && texturesReady && spread === 0 && <button className="visually-hidden book-hotspot-accessible" aria-label="Entrar al prólogo" onFocus={() => controllerRef.current?.highlight("enter", true)} onBlur={() => controllerRef.current?.highlight("enter", false)} onClick={() => controllerRef.current?.activate("enter")}>Entrar al prólogo</button>}
-    {open && texturesReady && spread === 3 && <button className="visually-hidden book-hotspot-accessible" aria-label="Ver el mapa" onFocus={() => controllerRef.current?.highlight("map", true)} onBlur={() => controllerRef.current?.highlight("map", false)} onClick={() => controllerRef.current?.activate("map")}>Ver el mapa</button>}
+    {open && texturesReady && spread === 0 && <button className="visually-hidden book-hotspot-accessible" aria-label="Entrar al prólogo" disabled={phase === "turning"} onFocus={() => controllerRef.current?.highlight("enter", true)} onBlur={() => controllerRef.current?.highlight("enter", false)} onClick={() => controllerRef.current?.activate("enter")}>Entrar al prólogo</button>}
+    {open && texturesReady && spread === 3 && <button className="visually-hidden book-hotspot-accessible" aria-label="Ver el mapa" disabled={phase === "turning"} onFocus={() => controllerRef.current?.highlight("map", true)} onBlur={() => controllerRef.current?.highlight("map", false)} onClick={() => controllerRef.current?.activate("map")}>Ver el mapa</button>}
     {textureError && <p className="visually-hidden" role="alert">No se pudieron cargar las ilustraciones del libro.</p>}
   </div>;
 }

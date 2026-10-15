@@ -9,6 +9,7 @@ import ChapterInteraction from "@/components/ChapterInteraction";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import BookScene from "@/components/BookScene";
 import RealmMap from "@/components/RealmMap";
+import FinalScene from "@/components/FinalScene";
 
 export default function Experience({ initialChapterId = null, view = "portada" }) {
   const { navigate, playSound } = useNarrative();
@@ -84,13 +85,12 @@ export default function Experience({ initialChapterId = null, view = "portada" }
         </div>
       </section>}
 
-      {currentView === "final" && <section className="sealed-leaf ending">
-        <span className={`wax-seal ${complete ? "broken" : ""}`} aria-hidden="true">{complete ? "✦" : "×"}</span><span className="folio">{complete ? "Epílogo" : "El último sello"}</span>
-        <h1>{complete ? "Ningún cuento tiene una sola voz." : "Todavía faltan palabras."}</h1>
-        <p>{complete ? "Las tres páginas regresaron. Y quienes habían vivido al margen encontraron espacio para contar su propia historia." : "Tres páginas abren este sello. El mapa todavía guarda sus rastros."}</p>
-        {complete && <p className="last-line">El final conocido puede restaurarse. Otro aún puede escribirse.</p>}
-        <Link className="ink-action" href={complete ? "/coleccion" : "/mapa"}>{complete ? "Volver a las páginas" : "Seguir los rastros"} →</Link>
-      </section>}
+      {currentView === "final" && (complete ? <FinalScene /> : <section className="sealed-leaf ending">
+        <span className="wax-seal" aria-hidden="true">×</span><span className="folio">El último sello</span>
+        <h1>Todavía faltan palabras.</h1>
+        <p>Tres páginas abren este sello. El mapa todavía guarda sus rastros.</p>
+        <Link className="ink-action" href="/mapa">Seguir los rastros →</Link>
+      </section>)}
       {authOpen && <AuthPanel authError={authError} authLoading={authLoading} onClose={() => setAuthOpen(false)} onContinueAsGuest={continueAsGuest} onGoogle={signInWithGoogle} onSubmitEmail={submitEmail} user={authUser} />}
     </main>
   );
