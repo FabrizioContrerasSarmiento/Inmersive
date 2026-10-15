@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { chapters, isChapterUnlocked } from "@/data/chapters";
 import { useProgress } from "@/hooks/useProgress";
 import AuthPanel from "@/components/AuthPanel";
@@ -13,20 +14,27 @@ import FinalScene from "@/components/FinalScene";
 
 export default function Experience({ initialChapterId = null, view = "portada" }) {
   const { navigate, playSound } = useNarrative();
+  const router = useRouter();
   const [authOpen, setAuthOpen] = useState(false);
   const [resetError, setResetError] = useState("");
   const [resetting, setResetting] = useState(false);
   const [bookOpened, setBookOpened] = useState(false);
   const [leaf, setLeaf] = useState(0);
-  const { authError, authLoading, authUser, continueAsGuest, discovered, discover, firebaseConfigured, ready, reset, signInWithGoogle, submitEmail, syncState } = useProgress();
+  const { authError, authLoading, authUser, continueAsGuest, discovered, discover, firebaseConfigured, ready, resetExperience, signInWithGoogle, startAtCover, submitEmail, syncState } = useProgress();
   const chapterIndex = chapters.findIndex((item) => item.id === initialChapterId);
   const chapter = chapters[chapterIndex];
   const currentView = chapter ? "chapter" : view;
   const complete = chapters.every((item) => discovered.has(item.clueId));
   const isDiscovered = chapter ? discovered.has(chapter.clueId) : false;
   const chapterUnlocked = isChapterUnlocked(chapterIndex, discovered);
+  const blockedRoute = (currentView === "chapter" && !chapterUnlocked) || (currentView === "final" && !complete);
+  const checkingCloud = firebaseConfigured && syncState === "connecting";
   const selected = chapters[leaf];
   const showStoryChrome = !["portada", "prologo", "mapa"].includes(currentView);
+
+  useEffect(() => {
+    if (ready && blockedRoute && !checkingCloud && !resetting) router.replace("/mapa");
+  }, [blockedRoute, checkingCloud, ready, resetting, router]);
 
   function handleDiscover() {
     if (!chapter || isDiscovered || !chapterUnlocked) return;
@@ -41,12 +49,11 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   async function handleReset() {
     setResetting(true);
     setResetError("");
-    try { await reset(); navigate("/mapa"); }
-    catch { setResetError("Las huellas locales se borraron. El guardado remoto no pudo actualizarse; intentá nuevamente."); }
-    finally { setResetting(false); }
+    try { await resetExperience(); router.replace("/prologo"); }
+    catch { setResetError("No se pudo reiniciar el progreso guardado. Intentá nuevamente."); setResetting(false); }
   }
 
-  if (!ready) return <main className="loading" role="status">La tinta despierta…</main>;
+  if (!ready || blockedRoute || resetting) return <main className="loading" role="status">{blockedRoute && !resetting ? "El mapa guarda este camino…" : "La tinta despierta…"}</main>;
 
   return (
     <main className={`experience state-${currentView}`}>
@@ -62,11 +69,11 @@ export default function Experience({ initialChapterId = null, view = "portada" }
         <BookScene onOpened={setBookOpened} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />
       </section>}
 
-      {currentView === "prologo" && <BookScene reader initialSpread={1} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />}
+      {currentView === "prologo" && <BookScene reader startClosed={startAtCover} initialSpread={startAtCover ? 0 : 1} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />}
 
       {currentView === "mapa" && <RealmMap discovered={discovered} />}
 
-      {currentView === "chapter" && (chapterUnlocked ? <ChapterInteraction key={chapter.id} chapter={chapter} discovered={isDiscovered} onDiscover={handleDiscover} /> : <section className="sealed-leaf"><span className="wax-seal" aria-hidden="true">×</span><span className="folio">{chapter.label}</span><h1>El camino aún no tiene tinta.</h1><p>Recuperá {chapters[chapterIndex - 1].clueLabel.toLowerCase()} para revelar este destino.</p><Link className="ink-action" href="/mapa">Consultar el mapa →</Link></section>)}
+      {currentView === "chapter" && <ChapterInteraction key={chapter.id} chapter={chapter} discovered={isDiscovered} onDiscover={handleDiscover} />}
 
       {currentView === "coleccion" && <section className="manuscript collection-book" aria-label="Colección de páginas">
         <div className="binding" aria-hidden="true" />
@@ -82,12 +89,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
         </div>
       </section>}
 
-      {currentView === "final" && (complete ? <FinalScene /> : <section className="sealed-leaf ending">
-        <span className="wax-seal" aria-hidden="true">×</span><span className="folio">El último sello</span>
-        <h1>Todavía faltan palabras.</h1>
-        <p>Tres páginas abren este sello. El mapa todavía guarda sus rastros.</p>
-        <Link className="ink-action" href="/mapa">Seguir los rastros →</Link>
-      </section>)}
+      {currentView === "final" && <FinalScene onRestart={handleReset} resetting={resetting} resetError={resetError} />}
       {authOpen && <AuthPanel authError={authError} authLoading={authLoading} onClose={() => setAuthOpen(false)} onContinueAsGuest={continueAsGuest} onGoogle={signInWithGoogle} onSubmitEmail={submitEmail} user={authUser} />}
     </main>
   );

@@ -20,7 +20,7 @@ export default function ChapterInteraction({ chapter, onDiscover }) {
   const delayed = useRef(null);
   const errorReset = useRef(null);
   const inscription = useRef(null);
-  const { playSound } = useNarrative();
+  const { navigate, playSound } = useNarrative();
   useEffect(() => { onFound.current = onDiscover; }, [onDiscover]);
   useEffect(() => () => { delayed.current?.kill(); errorReset.current?.kill(); }, []);
   const act = useCallback((action) => {
@@ -86,10 +86,10 @@ export default function ChapterInteraction({ chapter, onDiscover }) {
           {["llave", "sol", "corona"].map((symbol) => <button key={symbol} className="symbol-seal" onClick={() => act(symbol)} disabled={state.solved} data-cursor="EXAMINAR" aria-label={symbolNames[symbol]} aria-pressed={SYMBOLS.slice(0, state.symbolCount).includes(symbol)}><span aria-hidden="true">{symbolGlyphs[symbol]}</span>{symbolNames[symbol]}</button>)}
         </div>}
         {chapter.id === "castillo" && <div className="mirror-controls" role="group" aria-label="Orientación del espejo, pasos de diez grados"><button className="paper-tag" onClick={() => act("left")} disabled={state.solved || state.angle === -5} aria-label="Girar espejo a la izquierda">← Girar</button><span aria-hidden="true">{state.angle * 10}° / 20°</span><button className="paper-tag" onClick={() => act("right")} disabled={state.solved || state.angle === 5} aria-label="Girar espejo a la derecha">Girar →</button></div>}
-        {state.solved && <Link className="ink-action next-trace" data-cursor="VIAJAR" href={chapter.id === "castillo" ? "/final" : "/mapa"}>{chapter.id === "castillo" ? "El último sello se abre" : "Seguir la tinta del mapa"} →</Link>}
+        {state.solved && chapter.id !== "castillo" && <Link className="ink-action next-trace" data-cursor="VIAJAR" href="/mapa">Seguir la tinta del mapa →</Link>}
       </div>
     </div>
     <details className="field-note"><summary>Leer la inscripción</summary><p>{chapter.copy}</p><p>{chapter.instruction}</p></details>
-    {reward && <RewardFeedback clue={chapter.clueLabel} onFinished={() => setReward(false)} />}
+    {reward && <RewardFeedback clue={chapter.clueLabel} onFinished={() => { setReward(false); if (chapter.id === "castillo") navigate("/final"); }} />}
   </section>;
 }

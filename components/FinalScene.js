@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import * as THREE from "three";
 
 const VICTORY = "¡Lo lograste! Recuperaste todas las páginas perdidas.";
@@ -59,7 +58,7 @@ function fireflyTexture() {
   return texture;
 }
 
-export default function FinalScene() {
+export default function FinalScene({ onRestart, resetting, resetError }) {
   const mountRef = useRef(null);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -236,6 +235,7 @@ export default function FinalScene() {
     <div className="final-stage" ref={mountRef} role="img" aria-label="Retrete de madera en un pantano al anochecer, con una luna recortada en la puerta y un cartel que anuncia la victoria." />
     {unavailable && <p className="final-fallback" role="status">{VICTORY}</p>}
     <p className="visually-hidden" role="status">{VICTORY}</p>
-    <Link className="final-return" href="/coleccion">← Volver a las páginas</Link>
+    <button className="final-return" type="button" onClick={onRestart} disabled={resetting}>VOLVER A LAS PÁGINAS →</button>
+    {resetError && <p className="final-reset-error" role="alert">{resetError}</p>}
   </section>;
 }

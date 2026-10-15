@@ -77,12 +77,13 @@ function makeHotspotMaterial() {
   });
 }
 
-export default function BookScene({ onOpened, recoveredCount = 0, reader = false, initialSpread = 0 }) {
+export default function BookScene({ onOpened, recoveredCount = 0, reader = false, startClosed = false, initialSpread = 0 }) {
   const mountRef = useRef(null);
   const controllerRef = useRef(null);
   const onOpenedRef = useRef(onOpened);
   const coverLabel = useRef(null);
-  const [phase, setPhase] = useState(reader ? "open" : "closed");
+  const initiallyOpen = reader && !startClosed;
+  const [phase, setPhase] = useState(initiallyOpen ? "open" : "closed");
   const [pageStore] = useState(() => {
     let index = clampSpread(initialSpread);
     const listeners = new Set();
@@ -104,7 +105,7 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
 
   useEffect(() => {
     const mount = mountRef.current;
-    let disposed = false, requested = reader, completed = reader;
+    let disposed = false, requested = initiallyOpen, completed = initiallyOpen;
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); }
     catch {
@@ -206,7 +207,7 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reducedMotion = motionQuery.matches, frameId = null, lastTime = null, elapsed = 0;
-    let progress = reader ? 1 : 0, hoveredAction = "", pointerStart = null, soundStep = reader ? 3 : 0, turn = null, loaded = false;
+    let progress = initiallyOpen ? 1 : 0, hoveredAction = "", pointerStart = null, soundStep = initiallyOpen ? 3 : 0, turn = null, loaded = false;
     const aim = new THREE.Vector2(), tilt = new THREE.Vector2(), still = new THREE.Vector2(), pointer = new THREE.Vector2(), raycaster = new THREE.Raycaster();
 
     function schedule() { if (!disposed && frameId === null && !document.hidden) frameId = requestAnimationFrame(animate); }
@@ -359,7 +360,7 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointerleave", leave); canvas.addEventListener("pointercancel", leave);
     motionQuery.addEventListener("change", motionChanged); document.addEventListener("visibilitychange", visibilityChanged);
     controllerRef.current = { open: requestOpen, turn: startTurn, activate, highlight };
-    if (reader) hinge.rotation.y = COVER_OPEN_ANGLE;
+    if (initiallyOpen) hinge.rotation.y = COVER_OPEN_ANGLE;
     resize();
 
     return () => {
@@ -373,15 +374,15 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
       textures.forEach((texture) => { texture.dispose(); if (texture.isCanvasTexture && texture.image) { texture.image.width = 1; texture.image.height = 1; } });
       renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     };
-  }, [initialSpread, pageStore, reader]);
+  }, [initialSpread, initiallyOpen, pageStore, reader]);
 
   const open = phase === "open" || phase === "turning";
   return <div className="book-scene" data-book-state={phase}>
     <div ref={mountRef} className="book-stage" role="img" aria-label={open ? `Libro abierto, apertura ${spread + 1} de 4.` : "Libro de cuero verde oscuro cerrado."} />
-    {!reader && !open && !renderError && <div className="book-lettering cover-lettering" ref={coverLabel} aria-hidden="true"><span>El Libro de los</span><strong>Cuentos</strong><em>del reino</em><small className="book-memory">{[0, 1, 2].map((index) => <i key={index} className={index < recoveredCount ? "restored" : ""}>❧</i>)}</small></div>}
+    {!open && !renderError && <div className="book-lettering cover-lettering" ref={coverLabel} aria-hidden="true"><span>El Libro de los</span><strong>Cuentos</strong><em>del reino</em><small className="book-memory">{[0, 1, 2].map((index) => <i key={index} className={index < recoveredCount ? "restored" : ""}>❧</i>)}</small></div>}
     {renderError && <p className="book-fallback">La vista encantada no está disponible.</p>}
-    {!reader && !open && <><p className="book-caption" role="status">{phase === "opening" ? "El libro revela su secreto…" : "Tocá el libro para comenzar"}</p><div className="book-controls"><button className="book-open-button" data-cursor="ABRIR" aria-label="Abrir el libro" disabled={phase !== "closed"} onClick={() => controllerRef.current?.open()}>{phase === "closed" ? "Abrir el libro" : "Abriendo el libro…"}</button></div></>}
-    {reader && <nav className="book-navigation" aria-label="Navegación entre aperturas"><button aria-label="Apertura anterior" disabled={!texturesReady || phase === "turning" || spread === 0} onClick={() => controllerRef.current?.turn(-1)}>←</button><button aria-label="Apertura siguiente" disabled={!texturesReady || phase === "turning" || spread === 3} onClick={() => controllerRef.current?.turn(1)}>→</button></nav>}
+    {!open && <><p className="book-caption" role="status">{phase === "opening" ? "El libro revela su secreto…" : "Tocá el libro para comenzar"}</p><div className="book-controls"><button className="book-open-button" data-cursor="ABRIR" aria-label="Abrir el libro" disabled={phase !== "closed"} onClick={() => controllerRef.current?.open()}>{phase === "closed" ? "Abrir el libro" : "Abriendo el libro…"}</button></div></>}
+    {reader && open && <nav className="book-navigation" aria-label="Navegación entre aperturas"><button aria-label="Apertura anterior" disabled={!texturesReady || phase === "turning" || spread === 0} onClick={() => controllerRef.current?.turn(-1)}>←</button><button aria-label="Apertura siguiente" disabled={!texturesReady || phase === "turning" || spread === 3} onClick={() => controllerRef.current?.turn(1)}>→</button></nav>}
     {open && texturesReady && spread === 0 && <button className="visually-hidden book-hotspot-accessible" aria-label="Entrar al prólogo" disabled={phase === "turning"} onFocus={() => controllerRef.current?.highlight("enter", true)} onBlur={() => controllerRef.current?.highlight("enter", false)} onClick={() => controllerRef.current?.activate("enter")}>Entrar al prólogo</button>}
     {open && texturesReady && spread === 3 && <button className="visually-hidden book-hotspot-accessible" aria-label="Ver el mapa" disabled={phase === "turning"} onFocus={() => controllerRef.current?.highlight("map", true)} onBlur={() => controllerRef.current?.highlight("map", false)} onClick={() => controllerRef.current?.activate("map")}>Ver el mapa</button>}
     {textureError && <p className="visually-hidden" role="alert">No se pudieron cargar las ilustraciones del libro.</p>}
