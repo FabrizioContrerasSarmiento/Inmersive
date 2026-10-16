@@ -71,6 +71,24 @@ test('varied puzzles always contain exactly five unique targets plus decoys and 
   assert.ok(puzzle.targets.length>=8);
  }
  assert.notDeepEqual(createFireflyPuzzle(1,0),createFireflyPuzzle(2,0));
+ const final = createFireflyPuzzle(42,2);
+ assert.equal(final.targets.length,9);
+ assert.equal(final.targets.filter(s=>s.id.endsWith('-eco')).length,4);
+ assert.notDeepEqual(final.order.map(s=>s.id),createFireflyPuzzle(43,2).order.map(s=>s.id));
+});
+
+test('the rune circle retries its own stable sequence after a wrong mark or timeout', () => {
+ const rules={marks:5,phases:3,attempts:3,runeFinal:true};
+ let s=advanceSession(initialSession(2),{type:'start',seed:82},rules);
+ const sequence=createFireflyPuzzle(s.seed,2).order.map(r=>r.id);
+ s=advanceSession(s,{type:'correct'},rules);
+ s=advanceSession(s,{type:'wrong'},rules);
+ assert.equal(s.stage,2);assert.equal(s.marks,0);assert.equal(s.failures,1);assert.equal(s.feedback,'runeRetry');
+ s=advanceSession(s,{type:'timeout'},rules);
+ assert.equal(s.failures,2);assert.equal(s.feedback,'runeTimeout');
+ assert.deepEqual(createFireflyPuzzle(s.seed,2).order.map(r=>r.id),sequence);
+ for(let i=0;i<5;i++)s=advanceSession(s,{type:'correct'},rules);
+ assert.equal(s.status,'complete');
 });
 
 test('particle repulsion is finite at zero distance and returns toward its root', () => {

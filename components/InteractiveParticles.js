@@ -4,10 +4,10 @@ import { useEffect, useRef } from "react";
 import { stepParticle } from "@/lib/interactiveParticles";
 import { seededRandom } from "@/lib/fireflyPuzzle";
 
-export default function InteractiveParticles({ targets, pointer, onReveal, active, darkness = 0, seed = 1 }) {
+export default function InteractiveParticles({ targets, pointer, onReveal, onConceal, active, darkness = 0, seed = 1, returning = false }) {
   const canvasRef = useRef(null);
-  const live = useRef({ active, darkness, onReveal });
-  useEffect(() => { live.current = { active, darkness, onReveal }; }, [active, darkness, onReveal]);
+  const live = useRef({ active, darkness, onReveal, onConceal });
+  useEffect(() => { live.current = { active, darkness, onReveal, onConceal }; }, [active, darkness, onReveal, onConceal]);
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas.getContext("2d");
@@ -57,15 +57,16 @@ export default function InteractiveParticles({ targets, pointer, onReveal, activ
       }
       let inspecting = false;
       if (live.current.active) for (const target of targets) {
-        if (revealed.has(target.id)) continue;
+        if (revealed.has(target.id) && !returning) continue;
         const distance = lamp.active ? Math.hypot(lamp.x - target.x * width, lamp.y - target.y * height) : Infinity;
         if (distance < radius * .55) inspecting = true;
-        const value = Math.max(0, (exposure.get(target.id) || 0) + (distance < radius * .55 ? elapsed : -elapsed * .6));
+        const value = Math.max(0, Math.min(1.2, (exposure.get(target.id) || 0) + (distance < radius * .55 ? elapsed : -elapsed * .28)));
         exposure.set(target.id, value);
         // Holding light is the essential interaction, even in reduced motion.
-        if (value >= 1.15) { revealed.add(target.id); live.current.onReveal(target.id); }
+        if (value >= 1.15 && !revealed.has(target.id)) { revealed.add(target.id); live.current.onReveal(target.id); }
+        if (returning && value < .08 && revealed.delete(target.id)) live.current.onConceal?.(target.id);
       }
-      if (!motion.matches || inspecting) schedule();
+      if (!motion.matches || inspecting || (returning && [...exposure.values()].some((value) => value > 0))) schedule();
     }
     function visibility() { last = 0; if (document.hidden) { cancelAnimationFrame(frame); frame = null; } else schedule(); }
     const events = ["pointermove", "pointerdown", "pointerleave", "pointercancel", "focusin", "focusout", "keydown"];
@@ -75,6 +76,6 @@ export default function InteractiveParticles({ targets, pointer, onReveal, activ
     motion.addEventListener("change", schedule);
     resize();
     return () => { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); events.forEach((event) => host.removeEventListener(event, schedule)); document.removeEventListener("visibilitychange", visibility); motion.removeEventListener("change", schedule); particles = []; exposure.clear(); revealed.clear(); canvas.width = 1; canvas.height = 1; };
-  }, [targets, pointer, seed]);
+  }, [targets, pointer, seed, returning]);
   return <canvas className="interactive-dust" ref={canvasRef} aria-hidden="true" />;
 }

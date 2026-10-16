@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { chapters } from "@/data/chapters";
 import { useProgress } from "@/hooks/useProgress";
 import AuthPanel from "@/components/AuthPanel";
 import FireflyLevel from "@/components/levels/FireflyLevel";
+import RewardParchment from "@/components/levels/RewardParchment";
 import { levelById } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import BookScene from "@/components/BookScene";
@@ -14,13 +15,15 @@ import RealmMap from "@/components/RealmMap";
 import FinalScene from "@/components/FinalScene";
 
 export default function Experience({ initialChapterId = null, view = "portada" }) {
-  const { playSound } = useNarrative();
+  const { playSound, navigate } = useNarrative();
   const router = useRouter();
   const [authOpen, setAuthOpen] = useState(false);
   const [resetError, setResetError] = useState("");
   const [resetting, setResetting] = useState(false);
   const [bookOpened, setBookOpened] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
+  const [awardedLevel, setAwardedLevel] = useState(null);
+  const completionRef = useRef(false);
   const [leaf, setLeaf] = useState(0);
   const { authError, authLoading, authUser, continueAsGuest, discovered, completedLevels, canEnterLevel, adventureComplete, completeLevel, checkpoints, saveCheckpoint, storageAvailable, firebaseConfigured, ready, resetExperience, signInWithGoogle, startAtCover, submitEmail, syncState } = useProgress();
   const level = levelById(initialChapterId);
@@ -36,9 +39,11 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   }, [blockedRoute, checkingCloud, ready, resetting, router]);
 
   function handleLevelComplete(id) {
-    if (!level || level.id !== id || !canEnterLevel(id)) return;
+    if (completionRef.current || !level || level.id !== id || !canEnterLevel(id)) return;
+    completionRef.current = true;
     setCelebrating(true);
-    completeLevel(id);
+    if (completeLevel(id)) setAwardedLevel(id);
+    else { completionRef.current = false; setCelebrating(false); }
   }
 
   function turnCollection(direction) {
@@ -90,6 +95,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
       </section>}
 
       {currentView === "final" && <FinalScene onRestart={handleReset} resetting={resetting} resetError={resetError} />}
+      {awardedLevel && <RewardParchment levelId={awardedLevel} onContinue={navigate} />}
       {!storageAvailable && <p className="storage-warning" role="status">El navegador no permite guardar aquí. Mantené esta pestaña abierta para conservar tu avance.</p>}
       {authOpen && <AuthPanel authError={authError} authLoading={authLoading} onClose={() => setAuthOpen(false)} onContinueAsGuest={continueAsGuest} onGoogle={signInWithGoogle} onSubmitEmail={submitEmail} user={authUser} />}
     </main>

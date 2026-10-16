@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useNarrator } from "@/components/NarratorManager";
 
-export default function LevelFrame({ level, session, children, onHint, hint, instructions }) {
+export default function LevelFrame({ level, session, children, onHint, canRequestHint = true, hint, instructions }) {
   const { subtitle, unavailable } = useNarrator();
   return <section className={`level-chamber level-${level.id}`} data-stage={session.stage + 1} data-status={session.status} data-feedback={session.feedback} aria-labelledby="level-heading">
     {children}
@@ -16,7 +16,7 @@ export default function LevelFrame({ level, session, children, onHint, hint, ins
       {unavailable && <small>La voz no está disponible. El relato continúa en estos subtítulos.</small>}
       <div className="level-marginalia">
         <details><summary>Cómo alzar la linterna</summary><p>{instructions}</p></details>
-        {session.status === "playing" && <button onClick={onHint} aria-label="Pedir una pista al ogro">Un susurro…</button>}
+        {session.status === "playing" && canRequestHint && <button onClick={onHint} aria-label="Pedir una pista al ogro">Un susurro…</button>}
       </div>
       {hint && hint !== subtitle && <p className="level-hint" role="status">{hint}</p>}
     </div>
