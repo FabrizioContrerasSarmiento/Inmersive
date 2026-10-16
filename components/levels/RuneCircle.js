@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import InteractiveParticles from "@/components/InteractiveParticles";
 import SwampGlyph from "@/components/levels/SwampGlyph";
+import { runePreviewTiming } from "@/lib/runePreviewTiming";
 
 const LIMIT = 40;
 
@@ -28,8 +29,10 @@ export default function RuneCircle({ puzzle, state, onChoose, onTimeout }) {
   }, [mode]);
   useEffect(() => {
     if (mode !== "preview") return;
-    const timers = puzzle.order.map((_, index) => window.setTimeout(() => setPreview(index), 500 + index * 850));
-    timers.push(window.setTimeout(() => { setPreview(-1); setMode("search"); }, 500 + puzzle.order.length * 850 + 350));
+    const timing = runePreviewTiming(puzzle.order.length);
+    const timers = timing.lights.map((delay, index) => window.setTimeout(() => setPreview(index), delay));
+    timers.push(window.setTimeout(() => setPreview(-2), timing.fadeAt));
+    timers.push(window.setTimeout(() => setMode("search"), timing.finish));
     return () => timers.forEach(window.clearTimeout);
   }, [mode, puzzle]);
   useEffect(() => {
@@ -80,7 +83,7 @@ export default function RuneCircle({ puzzle, state, onChoose, onTimeout }) {
     })}
     <InteractiveParticles targets={puzzle.targets} pointer={pointer} onReveal={reveal} onConceal={conceal} darkness={2} seed={state.seed} active={mode === "search"} returning />
     {mode === "blackout" && <div className="rune-blackout" aria-hidden="true" />}
-    <div className="rune-caption">{mode === "preview" ? <span role="status" aria-live="polite">{preview < 0 ? "Observá el círculo…" : `Marca ${preview + 1} de cinco: ${puzzle.order[preview].name}`}</span> : mode === "blackout" ? <span role="status">La luz se apagó. La misma secuencia volverá a mostrarse.</span> : <><span>La niebla regresa. Apartala y recordá el orden.</span><strong role="timer" aria-label={`${seconds} segundos restantes`}>{seconds} s</strong></>}</div>
+    <div className="rune-caption">{mode === "preview" ? <span role="status" aria-live="polite">{preview === -2 ? "La luz se apaga…" : preview < 0 ? "Observá el círculo…" : `Marca ${preview + 1} de cinco: ${puzzle.order[preview].name}`}</span> : mode === "blackout" ? <span role="status">La luz se apagó. La misma secuencia volverá a mostrarse.</span> : <><span>La niebla regresa. Apartala y recordá el orden.</span><strong role="timer" aria-label={`${seconds} segundos restantes`}>{seconds} s</strong></>}</div>
     {mode === "preview" && <ol className="visually-hidden" aria-label="Secuencia de runas para recordar">{puzzle.order.map((symbol) => <li key={symbol.id}>{symbol.name}</li>)}</ol>}
     <p className="field-whisper" role="status">{note}</p>
   </div>;

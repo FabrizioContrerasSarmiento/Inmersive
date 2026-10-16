@@ -5,6 +5,7 @@ import { emptyProgress, normalizeProgress, mergeProgress, completeProgress, chec
 import { advanceSession, initialSession } from '../lib/levelSession.js';
 import { createFireflyPuzzle } from '../lib/fireflyPuzzle.js';
 import { stepParticle } from '../lib/interactiveParticles.js';
+import { runePreviewTiming } from '../lib/runePreviewTiming.js';
 
 test('only the current implemented level opens; no completion by skipping or repeating', () => {
  const initial = emptyProgress();
@@ -89,6 +90,15 @@ test('the rune circle retries its own stable sequence after a wrong mark or time
  assert.deepEqual(createFireflyPuzzle(s.seed,2).order.map(r=>r.id),sequence);
  for(let i=0;i<5;i++)s=advanceSession(s,{type:'correct'},rules);
  assert.equal(s.status,'complete');
+});
+
+test('the five rune lights gain exactly 3000 ms before the unchanged 40 second search begins', () => {
+ const timing = runePreviewTiming(5);
+ assert.deepEqual(timing.lights, [500,1950,3400,4850,6300]);
+ assert.equal(timing.fadeAt, 7750);
+ assert.equal(timing.finish - timing.fadeAt, 350);
+ assert.equal(timing.finish, 500 + 5 * 850 + 350 + 3000);
+ assert.equal(timing.finish, 8100);
 });
 
 test('particle repulsion is finite at zero distance and returns toward its root', () => {
