@@ -12,7 +12,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { levels, isLevelAvailable } from "@/data/levels";
+import { levels, canVisitLevel } from "@/data/levels";
 import { STORAGE_KEY, emptyProgress, normalizeProgress, mergeProgress, collectedClues, completeProgress, checkpointProgress } from "@/lib/progressModel";
 import { getFirebaseServices, hasFirebaseConfig } from "@/lib/firebase";
 
@@ -226,7 +226,7 @@ function useProgressState() {
     authError, authLoading, authUser, continueAsGuest, discovered, completeLevel, saveCheckpoint,
     completedLevels: progress.completedLevels, checkpoints: progress.checkpoints,
     currentLevel: levels[progress.completedLevels.length] || null,
-    canEnterLevel: (id) => isLevelAvailable(id, progress.completedLevels),
+    canEnterLevel: (id) => canVisitLevel(id, progress.completedLevels),
     adventureComplete: progress.completedLevels.length === levels.length, storageAvailable,
     firebaseConfigured: hasFirebaseConfig, ready, resetExperience, startAtCover: progress.startAtCover,
     signInWithGoogle, submitEmail, syncState,

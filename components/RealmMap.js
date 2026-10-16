@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { levels, mapConfig, isLevelAvailable } from "@/data/levels";
+import { levels, mapConfig, canVisitLevel } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
 
 export default function RealmMap({ completedLevels }) {
@@ -25,16 +25,16 @@ export default function RealmMap({ completedLevels }) {
     <div className="map-artboard" style={{ aspectRatio: mapConfig.aspectRatio }}>
       <Image className="map-art" src={mapConfig.image} alt={mapConfig.alt} fill sizes="100vw" preload />
       {levels.map((level) => {
-        const unlocked = isLevelAvailable(level.id, completedLevels);
+        const unlocked = canVisitLevel(level.id, completedLevels);
         const done = completedLevels.includes(level.id);
-        const tooltip = unlocked ? level.title : labelFor(level);
+        const tooltip = unlocked ? `${done ? "Rejugar" : "Entrar a"} ${level.title}` : labelFor(level);
         const style = Object.fromEntries(Object.entries(level.hotspot).map(([key, value]) => [key, `${value}%`]));
-        const shared = { className: "map-hotspot level-hotspot", style, "data-chapter": level.id, "data-tooltip": tooltip, "data-cursor": unlocked ? "VIAJAR" : done ? "RECORDADO" : "SELLADO", "data-revealed": activeBlocked === level.id };
-        return <button key={level.id} {...shared} type="button" aria-disabled={unlocked ? undefined : "true"} aria-label={unlocked ? `Viajar a ${level.title}` : tooltip} onClick={() => {
+        const shared = { className: "map-hotspot level-hotspot", style, "data-chapter": level.id, "data-tooltip": tooltip, "data-cursor": unlocked ? done ? "REJUGAR" : "VIAJAR" : done ? "RECORDADO" : "SELLADO", "data-revealed": activeBlocked === level.id };
+        return <button key={level.id} {...shared} type="button" aria-disabled={unlocked ? undefined : "true"} aria-label={tooltip} onClick={() => {
           if (unlocked) { navigate(level.href); return; }
           setAnnouncement(tooltip); setActiveBlocked(level.id); playSound("seal");
         }}>
-          {unlocked ? <span className="map-current-mark" aria-hidden="true">❧</span> : <span className="map-lock" aria-hidden="true">{done ? "❧" : "SELLADO"}</span>}
+          {unlocked ? <span className="map-current-mark" aria-hidden="true">{done ? "REJUGAR · LUCIÉRNAGAS" : "ENTRAR · LUCIÉRNAGAS"}</span> : <span className="map-lock" aria-hidden="true">{done ? "❧" : "SELLADO"}</span>}
         </button>;
       })}
     </div>

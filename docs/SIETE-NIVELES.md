@@ -53,7 +53,7 @@ La clave histórica `signal-88-progress` pasa de una lista de objetos a:
 
 Sólo se acepta un prefijo continuo. Los objetos se derivan de los niveles 2, 5 y 7; no se almacenan como un segundo estado React. Firestore recibe además `clues` derivado para compatibilidad con el documento anterior. Una cebolla antigua acredita los niveles 1–2, el pergamino acredita hasta el 5, y los tres objetos acreditan hasta el 7. Un objeto aislado fuera de orden no acredita avances anteriores.
 
-Sólo la ruta del nivel actual e implementado abre el juego. Las anteriores, posteriores o pendientes redirigen al mapa; las zonas selladas son botones sin enlace y nunca navegan por clic/tap/Enter. Esto es control de una experiencia cliente, no una medida contra manipulación intencional de localStorage desde DevTools.
+Sólo la ruta del nivel actual e implementado abre el juego. **Excepción para revisión:** Luciérnagas puede rejugarse cuando ya consta como completado, incluso tras migrar las tres pistas antiguas. La repetición no cambia el progreso. Las demás rutas anteriores, posteriores o pendientes redirigen al mapa; las zonas selladas son botones sin enlace y nunca navegan por clic/tap/Enter. Esto es control de una experiencia cliente, no una medida contra manipulación intencional de localStorage desde DevTools.
 
 Los checkpoints guardan la **última etapa completa**, no cada toque. Recargar repite la etapa activa y conserva las anteriores. No hay estado de epílogo o destinos desbloqueados duplicado: se derivan del prefijo completado.
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { levels, isLevelAvailable } from '../data/levels.js';
+import { levels, isLevelAvailable, canVisitLevel } from '../data/levels.js';
 import { emptyProgress, normalizeProgress, mergeProgress, completeProgress, checkpointProgress, collectedClues } from '../lib/progressModel.js';
 import { advanceSession, initialSession } from '../lib/levelSession.js';
 import { createFireflyPuzzle } from '../lib/fireflyPuzzle.js';
@@ -24,6 +24,14 @@ test('old saves preserve only a continuous earned story; malformed checkpoints a
  assert.equal(normalizeProgress(['fragmento-espejo-magico']).completedLevels.length, 0);
  assert.equal(normalizeProgress({schemaVersion:2,completedLevels:['luciernagas','duloc']}).completedLevels.length, 1);
  assert.deepEqual(normalizeProgress({...emptyProgress(),checkpoints:{luciernagas:99,castillo:3}}).checkpoints, {});
+});
+
+test('a migrated or completed story can replay level one without changing progress', () => {
+ const migrated = normalizeProgress(['cebolla-encantada','pergamino-real','fragmento-espejo-magico']);
+ assert.equal(canVisitLevel('luciernagas', migrated.completedLevels), true);
+ assert.equal(canVisitLevel('pantano', migrated.completedLevels), false);
+ assert.equal(canVisitLevel('castillo', migrated.completedLevels), false);
+ assert.equal(completeProgress(migrated, 'luciernagas'), migrated);
 });
 
 test('checkpoints advance one stage, merge with cloud, and a reset defeats stale cloud data', () => {

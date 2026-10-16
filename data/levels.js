@@ -22,3 +22,8 @@ export const isLevelAvailable = (id, completedLevels) => {
   const level = levels[completedLevels.length];
   return Boolean(level?.id === id && level.ready);
 };
+
+// The first trial remains replayable for visitors migrated from the original
+// three-chapter story. Replaying cannot award another level or unlock a route.
+export const canVisitLevel = (id, completedLevels) =>
+  isLevelAvailable(id, completedLevels) || (id === "luciernagas" && completedLevels.includes(id));
