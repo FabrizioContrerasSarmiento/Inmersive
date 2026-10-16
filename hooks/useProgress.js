@@ -14,6 +14,8 @@ import {
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { levels, canVisitLevel } from "@/data/levels";
 import { STORAGE_KEY, emptyProgress, normalizeProgress, mergeProgress, collectedClues, completeProgress, checkpointProgress } from "@/lib/progressModel";
+import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
+import { DEBUG_PROGRESS_KEY, emptyDebugProgress, normalizeDebugProgress, completeDebugProgress, checkpointDebugProgress } from "@/lib/debugProgress";
 import { getFirebaseServices, hasFirebaseConfig } from "@/lib/firebase";
 
 const ProgressContext = createContext(null);
@@ -24,6 +26,10 @@ function readLocal() {
 function saveLocal(progress) {
   try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); return true; }
   catch { return false; }
+}
+function readDebug() {
+  try { return normalizeDebugProgress(JSON.parse(window.sessionStorage.getItem(DEBUG_PROGRESS_KEY) || "null")); }
+  catch { return emptyDebugProgress(); }
 }
 
 function getProvider(user) {
@@ -52,6 +58,8 @@ function useProgressState() {
   const previousPath = useRef(pathname);
   const [progress, setProgress] = useState(emptyProgress);
   const progressRef = useRef(emptyProgress());
+  const [debugProgress, setDebugProgress] = useState(emptyDebugProgress);
+  const debugRef = useRef(emptyDebugProgress());
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [ready, setReady] = useState(false);
   const [syncState, setSyncState] = useState(hasFirebaseConfig ? "connecting" : "local");
@@ -83,18 +91,29 @@ function useProgressState() {
     if (user) saveRemote(user, next).catch(() => setSyncState("local"));
   }, [saveRemote]);
 
-  useEffect(() => {
-    if (previousPath.current === "/prologo" && pathname !== "/prologo" && progressRef.current.startAtCover) {
-      commit({ ...progressRef.current, startAtCover: false });
-    }
-    previousPath.current = pathname;
-  }, [pathname, commit]);
+  const commitDebug = useCallback((next) => {
+    debugRef.current = next;
+    setDebugProgress(next);
+    try { window.sessionStorage.setItem(DEBUG_PROGRESS_KEY, JSON.stringify(next)); }
+    catch { /* The current tab still keeps the test state in memory. */ }
+  }, []);
 
   useEffect(() => {
+    if (previousPath.current === "/prologo" && pathname !== "/prologo") {
+      if (DEBUG_UNLOCK_LEVELS && debugRef.current.startAtCover) commitDebug({ ...debugRef.current, startAtCover: false });
+      else if (!DEBUG_UNLOCK_LEVELS && progressRef.current.startAtCover) commit({ ...progressRef.current, startAtCover: false });
+    }
+    previousPath.current = pathname;
+  }, [pathname, commit, commitDebug]);
+
+  useEffect(() => {
+    const savedDebug = DEBUG_UNLOCK_LEVELS ? readDebug() : null;
+    if (savedDebug) debugRef.current = savedDebug;
     const localProgress = readLocal();
     progressRef.current = localProgress;
-    const stored = saveLocal(localProgress);
+    const stored = DEBUG_UNLOCK_LEVELS || saveLocal(localProgress);
     const hydrateLocal = window.setTimeout(() => {
+      if (savedDebug) setDebugProgress(savedDebug);
       setProgress(progressRef.current);
       setReady(true);
       setStorageAvailable(stored);
@@ -127,7 +146,7 @@ function useProgressState() {
       setAuthUser(user);
       try {
         setSyncState("connecting");
-        await saveUserProfile(user, db);
+        if (!DEBUG_UNLOCK_LEVELS) await saveUserProfile(user, db);
         if (disposed) return;
         if (pendingRemoteReset.current) {
           await saveRemote(user, resetSnapshot.current, true);
@@ -142,6 +161,11 @@ function useProgressState() {
         const merged = mergeProgress(progressRef.current, remoteProgress);
         progressRef.current = merged;
         setProgress(merged);
+        if (DEBUG_UNLOCK_LEVELS) {
+          setAuthError("");
+          setSyncState("cloud");
+          return;
+        }
         setStorageAvailable(saveLocal(merged));
         if (JSON.stringify(merged) !== JSON.stringify(remoteProgress)) await saveRemote(user, merged);
         if (disposed || observedGeneration !== generation.current) return;
@@ -158,18 +182,32 @@ function useProgressState() {
   }, [saveRemote]);
 
   const completeLevel = useCallback((id) => {
+    if (DEBUG_UNLOCK_LEVELS) {
+      const next = completeDebugProgress(debugRef.current, id);
+      if (next !== debugRef.current) commitDebug(next);
+      return next.completedLevels.includes(id);
+    }
     const previous = progressRef.current;
     const next = completeProgress(previous, id);
     if (next !== previous) commit(next);
     return next.completedLevels.includes(id);
-  }, [commit]);
+  }, [commit, commitDebug]);
 
   const saveCheckpoint = useCallback((id, stage) => {
+    if (DEBUG_UNLOCK_LEVELS) {
+      const next = checkpointDebugProgress(debugRef.current, id, stage);
+      if (next !== debugRef.current) commitDebug(next);
+      return;
+    }
     const next = checkpointProgress(progressRef.current, id, stage);
     if (next !== progressRef.current) commit(next);
-  }, [commit]);
+  }, [commit, commitDebug]);
 
   const resetExperience = useCallback(async () => {
+    if (DEBUG_UNLOCK_LEVELS) {
+      commitDebug({ ...emptyDebugProgress(), startAtCover: true });
+      return;
+    }
     generation.current += 1;
     const reset = emptyProgress(Math.max(Date.now(), progressRef.current.resetAt + 1), true);
     resetSnapshot.current = reset;
@@ -195,7 +233,7 @@ function useProgressState() {
     progressRef.current = reset;
     setProgress(reset);
     setStorageAvailable(saveLocal(reset));
-  }, [saveRemote]);
+  }, [saveRemote, commitDebug]);
 
   const signInWithGoogle = useCallback(async () => {
     setAuthLoading(true); setAuthError("");
@@ -221,14 +259,17 @@ function useProgressState() {
     finally { setAuthLoading(false); }
   }, []);
 
-  const discovered = useMemo(() => new Set(collectedClues(progress)), [progress]);
+  const mapCompletedLevels = useMemo(() => DEBUG_UNLOCK_LEVELS
+    ? levels.filter((level) => progress.completedLevels.includes(level.id) || debugProgress.completedLevels.includes(level.id)).map((level) => level.id)
+    : progress.completedLevels, [progress, debugProgress]);
+  const discovered = useMemo(() => new Set(collectedClues({ completedLevels: mapCompletedLevels })), [mapCompletedLevels]);
   return {
     authError, authLoading, authUser, continueAsGuest, discovered, completeLevel, saveCheckpoint,
-    completedLevels: progress.completedLevels, checkpoints: progress.checkpoints,
+    completedLevels: progress.completedLevels, mapCompletedLevels, checkpoints: DEBUG_UNLOCK_LEVELS ? debugProgress.checkpoints : progress.checkpoints,
     currentLevel: levels[progress.completedLevels.length] || null,
     canEnterLevel: (id) => canVisitLevel(id, progress.completedLevels),
-    adventureComplete: progress.completedLevels.length === levels.length, storageAvailable,
-    firebaseConfigured: hasFirebaseConfig, ready, resetExperience, startAtCover: progress.startAtCover,
+    adventureComplete: mapCompletedLevels.length === levels.length, storageAvailable,
+    firebaseConfigured: hasFirebaseConfig, ready, resetExperience, startAtCover: DEBUG_UNLOCK_LEVELS ? debugProgress.startAtCover : progress.startAtCover,
     signInWithGoogle, submitEmail, syncState,
   };
 }

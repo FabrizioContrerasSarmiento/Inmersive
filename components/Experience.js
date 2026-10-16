@@ -15,6 +15,7 @@ import { useNarrative } from "@/components/NarrativeRuntime";
 import BookScene from "@/components/BookScene";
 import RealmMap from "@/components/RealmMap";
 import FinalScene from "@/components/FinalScene";
+import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
 
 export default function Experience({ initialChapterId = null, view = "portada" }) {
   const { playSound, navigate } = useNarrative();
@@ -27,11 +28,11 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   const [awardedLevel, setAwardedLevel] = useState(null);
   const completionRef = useRef(false);
   const [leaf, setLeaf] = useState(0);
-  const { authError, authLoading, authUser, continueAsGuest, discovered, completedLevels, canEnterLevel, adventureComplete, completeLevel, checkpoints, saveCheckpoint, storageAvailable, firebaseConfigured, ready, resetExperience, signInWithGoogle, startAtCover, submitEmail, syncState } = useProgress();
+  const { authError, authLoading, authUser, continueAsGuest, discovered, mapCompletedLevels, canEnterLevel, adventureComplete, completeLevel, checkpoints, saveCheckpoint, storageAvailable, firebaseConfigured, ready, resetExperience, signInWithGoogle, startAtCover, submitEmail, syncState } = useProgress();
   const level = levelById(initialChapterId);
   const currentView = level ? "chapter" : view;
   const complete = adventureComplete;
-  const blockedRoute = (currentView === "chapter" && !canEnterLevel(level.id) && !celebrating) || (currentView === "final" && !complete);
+  const blockedRoute = (currentView === "chapter" && !canEnterLevel(level.id) && !celebrating) || (currentView === "final" && !complete && !DEBUG_UNLOCK_LEVELS);
   const checkingCloud = firebaseConfigured && syncState === "connecting";
   const selected = chapters[leaf];
   const showStoryChrome = !["portada", "prologo", "mapa"].includes(currentView);
@@ -65,9 +66,10 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   return (
     <main className={`experience state-${currentView}`}>
       <div className="atmosphere" aria-hidden="true" />
+      {DEBUG_UNLOCK_LEVELS && <span className="debug-test-mark" role="status">MODO DE PRUEBA</span>}
       {showStoryChrome && <>
         <Link className="margin-link return-map" href={currentView === "mapa" ? "/" : "/mapa"}>{currentView === "mapa" ? "← Cerrar el atlas" : "← Volver al mapa"}</Link>
-        <span className="save-mark" title={syncState === "cloud" ? "Progreso guardado en la nube" : "Progreso guardado en este dispositivo"}>{syncState === "cloud" ? "✧ Memoria del reino" : "◇ Memoria local"}</span>
+        <span className="save-mark" title={DEBUG_UNLOCK_LEVELS ? "Esta prueba se guarda sólo en esta pestaña" : syncState === "cloud" ? "Progreso guardado en la nube" : "Progreso guardado en este dispositivo"}>{DEBUG_UNLOCK_LEVELS ? "◇ Prueba en esta pestaña" : syncState === "cloud" ? "✧ Memoria del reino" : "◇ Memoria local"}</span>
         {firebaseConfigured && <button className="traveler-seal" onClick={() => setAuthOpen(true)} aria-label={`Registro de viajeros: ${authUser?.displayName || authUser?.email || "invitado"}`}>Tu sello</button>}
       </>}
 
@@ -78,7 +80,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
 
       {currentView === "prologo" && <BookScene reader startClosed={startAtCover} initialSpread={startAtCover ? 0 : 1} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />}
 
-      {currentView === "mapa" && <RealmMap completedLevels={completedLevels} />}
+      {currentView === "mapa" && <RealmMap completedLevels={mapCompletedLevels} />}
 
       {currentView === "chapter" && (level.id === "pantano" ? <OnionLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} /> : level.id === "bosque" ? <ForestLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} /> : <FireflyLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} />)}
 

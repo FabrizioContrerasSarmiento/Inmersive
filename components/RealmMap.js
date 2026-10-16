@@ -5,12 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { levels, mapConfig, canVisitLevel } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
+import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
+
+const destinationMarks = { luciernagas: "LUCIÉRNAGAS", pantano: "CEBOLLA", bosque: "BOSQUE", guardias: "GUARDIAS", duloc: "PERGAMINO", torre: "TORRE", castillo: "ESPEJO" };
 
 export default function RealmMap({ completedLevels }) {
   const [announcement, setAnnouncement] = useState("");
   const [activeBlocked, setActiveBlocked] = useState("");
   const { navigate, playSound } = useNarrative();
-  const current = levels[completedLevels.length];
+  const current = DEBUG_UNLOCK_LEVELS ? null : levels[completedLevels.length];
   function labelFor(level) {
     if (completedLevels.includes(level.id)) return `${level.title}. Este rastro ya está en el libro.`;
     if (level.id === current?.id && !level.ready) return `${level.title}. Este capítulo continúa en la próxima entrega.`;
@@ -34,7 +37,7 @@ export default function RealmMap({ completedLevels }) {
           if (unlocked) { navigate(level.href); return; }
           setAnnouncement(tooltip); setActiveBlocked(level.id); playSound("seal");
         }}>
-          {unlocked ? <span className="map-current-mark" aria-hidden="true">{done ? "REJUGAR" : "ENTRAR"} · {level.id === "luciernagas" ? "LUCIÉRNAGAS" : level.id === "pantano" ? "CEBOLLA" : "BOSQUE"}</span> : <span className="map-lock" aria-hidden="true">{done ? "❧" : "SELLADO"}</span>}
+          {unlocked ? <span className="map-current-mark" aria-hidden="true">{done ? "REJUGAR" : "ENTRAR"} · {destinationMarks[level.id]}</span> : <span className="map-lock" aria-hidden="true">{done ? "❧" : "SELLADO"}</span>}
         </button>;
       })}
     </div>

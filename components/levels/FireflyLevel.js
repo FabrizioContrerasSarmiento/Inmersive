@@ -65,7 +65,8 @@ export default function FireflyLevel({ level, checkpoint = 0, onCheckpoint, onCo
   const puzzle = useMemo(() => createFireflyPuzzle(state.seed, state.stage), [state.seed, state.stage]);
   const expected = puzzle.order[state.marks];
   const runeHint = expected && puzzle.targets.find((target) => target.id === expected.id);
-  const hint = state.status === "playing" && state.stage === 2 ? hintRequested && state.failures >= 2 && runeHint ? `La próxima marca duerme hacia ${runeHint.y < .42 ? "el norte" : runeHint.y > .58 ? "el sur" : "el centro"} del círculo.` : "" : state.status === "playing" && (hintRequested || state.failures >= 2) ? expected?.hint : "";
+  const runeStage = state.stage === level.phases - 1 && state.stage >= 2;
+  const hint = state.status === "playing" && runeStage ? hintRequested && state.failures >= 2 && runeHint ? `La próxima marca duerme hacia ${runeHint.y < .42 ? "el norte" : runeHint.y > .58 ? "el sur" : "el centro"} del círculo.` : "" : state.status === "playing" && (hintRequested || state.failures >= 2) ? expected?.hint : "";
   useEffect(() => {
     // Let the route-level narrator cancel the previous chapter before introducing this one.
     const timer = window.setTimeout(() => say(level.id, "intro"), 30);
@@ -74,7 +75,7 @@ export default function FireflyLevel({ level, checkpoint = 0, onCheckpoint, onCo
   function begin() {
     const values = new Uint32Array(1); window.crypto.getRandomValues(values);
     send({ type: "start", seed: values[0] });
-    say(level.id, "intro", state.stage === 2 ? "Observá cinco runas. Cuando caiga la oscuridad, apartá la niebla y elegilas en el mismo orden." : "Apartá la luz que revolotea. Mantené la linterna sobre una raíz y elegí las marcas en el orden del relato.");
+    say(level.id, "intro", runeStage ? "Observá cinco runas. Cuando caiga la oscuridad, apartá la niebla y elegilas en el mismo orden." : "Apartá la luz que revolotea. Mantené la linterna sobre una raíz y elegí las marcas en el orden del relato.");
   }
   function choose(id) {
     const next = send({ type: id === expected?.id ? "correct" : "wrong" });
@@ -100,19 +101,19 @@ export default function FireflyLevel({ level, checkpoint = 0, onCheckpoint, onCo
     const next = send({ type: "timeout" });
     if (next?.feedback === "runeTimeout") { setHintRequested(false); playSound("error"); say(level.id, "error", "La niebla cerró el círculo. Respirá: las cinco marcas volverán a alumbrarse."); }
   }
-  function requestHint() { setHintRequested(true); say(level.id, "hint", state.stage === 2 ? `La próxima marca duerme hacia ${runeHint.y < .42 ? "el norte" : runeHint.y > .58 ? "el sur" : "el centro"} del círculo.` : expected?.hint); }
-  return <LevelFrame level={level} session={state} onHint={requestHint} canRequestHint={state.stage !== 2 || state.failures >= 2} hint={hint} instructions={state.stage === 2 ? "Observá cinco runas. Cuando la luz se apague, apartá la niebla con el cursor o el dedo; con teclado, enfocá una marca. Sostené la luz y elegí las cinco en orden antes de 40 segundos. Un error repite sólo este círculo con la misma secuencia." : "Mové el mouse o apoyá el dedo sobre una raíz durante un instante para apartar las luciérnagas. Luego tocá su marca. Con teclado: Tab o flechas llevan la linterna; Enter elige. Encontrá cinco en orden. Tres errores reinician sólo la vigilia actual. Cada vigilia terminada queda guardada."}>
+  function requestHint() { setHintRequested(true); say(level.id, "hint", runeStage ? `La próxima marca duerme hacia ${runeHint.y < .42 ? "el norte" : runeHint.y > .58 ? "el sur" : "el centro"} del círculo.` : expected?.hint); }
+  return <LevelFrame level={level} session={state} onHint={requestHint} canRequestHint={!runeStage || state.failures >= 2} hint={hint} instructions={runeStage ? "Observá cinco runas. Cuando la luz se apague, apartá la niebla con el cursor o el dedo; con teclado, enfocá una marca. Sostené la luz y elegí las cinco en orden antes de 40 segundos. Un error repite sólo este círculo con la misma secuencia." : "Mové el mouse o apoyá el dedo sobre una raíz durante un instante para apartar las luciérnagas. Luego tocá su marca. Con teclado: Tab o flechas llevan la linterna; Enter elige. Encontrá cinco en orden. Tres errores reinician sólo la vigilia actual. Cada vigilia terminada queda guardada."}>
     <ChapterScene chapterId="luciernagas" state={state} onAction={noop} />
     <div className="swamp-night" aria-hidden="true" style={{ opacity: .27 + state.mistakes * .12 }} />
-    {state.status === "waiting" && <div className="lantern-rest"><span aria-hidden="true">♧</span><h2>{stageNames[state.stage]}</h2><p>Cinco marcas verdaderas. Otras sólo quieren confundirte.</p><button className="paper-tag" onClick={begin}>Alzar la linterna</button>{checkpoint > 0 && <small>Tu último refugio sigue encendido.</small>}</div>}
+    {state.status === "waiting" && <div className="lantern-rest"><span aria-hidden="true">♧</span><h2>{stageNames[state.stage] || "El último rastro"}</h2><p>Cinco marcas verdaderas. Otras sólo quieren confundirte.</p><button className="paper-tag" onClick={begin}>Alzar la linterna</button>{checkpoint > 0 && <small>Tu último refugio sigue encendido.</small>}</div>}
     {state.status === "playing" && <>
       <div className="root-inscription" aria-label="Inscripción que indica el orden de las marcas">
-        <span>{stageNames[state.stage]}</span>
-        {state.stage === 0 ? <ol className="glyph-order" aria-label="Orden de las cinco marcas">{puzzle.order.map((symbol, index) => <li key={symbol.id} data-done={index < state.marks} aria-current={index === state.marks ? "step" : undefined}><SwampGlyph id={symbol.id} /><span className="visually-hidden">{index + 1}. {symbol.name}{index < state.marks ? ", encontrada" : ""}</span></li>)}</ol> : state.stage === 1 ? <p className="root-riddle" aria-live="polite">{expected?.riddle}</p> : <p className="root-riddle">La quinta voz sólo responde a quien recuerda el círculo.</p>}
-        <small>{state.marks} / 5 marcas · {state.stage === 2 ? "Recordá el orden antes de que vuelva la niebla" : state.stage ? "Interpretá el susurro de la raíz" : "Leé de izquierda a derecha"}</small>
+        <span>{stageNames[state.stage] || "El último rastro"}</span>
+        {state.stage === 0 ? <ol className="glyph-order" aria-label="Orden de las cinco marcas">{puzzle.order.map((symbol, index) => <li key={symbol.id} data-done={index < state.marks} aria-current={index === state.marks ? "step" : undefined}><SwampGlyph id={symbol.id} /><span className="visually-hidden">{index + 1}. {symbol.name}{index < state.marks ? ", encontrada" : ""}</span></li>)}</ol> : !runeStage ? <p className="root-riddle" aria-live="polite">{expected?.riddle}</p> : <p className="root-riddle">La quinta voz sólo responde a quien recuerda el círculo.</p>}
+        <small>{state.marks} / 5 marcas · {runeStage ? "Recordá el orden antes de que vuelva la niebla" : state.stage ? "Interpretá el susurro de la raíz" : "Leé de izquierda a derecha"}</small>
       </div>
-      {state.stage === 2 ? <RuneCircle key={state.revision} puzzle={puzzle} state={state} onChoose={choose} onTimeout={timeout} /> : <FireflyField key={state.revision} puzzle={puzzle} state={state} onChoose={choose} />}
+      {runeStage ? <RuneCircle key={state.revision} puzzle={puzzle} state={state} onChoose={choose} onTimeout={timeout} /> : <FireflyField key={state.revision} puzzle={puzzle} state={state} onChoose={choose} />}
     </>}
-    {state.status === "checkpoint" && <div className="lantern-rest" role="status"><span aria-hidden="true">❧</span><h2>Una raíz recuerda</h2><p>Vigilia {state.stage} guardada. {stageNames[state.stage]} te espera.</p><button className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); }}>Seguir entre la niebla →</button></div>}
+    {state.status === "checkpoint" && <div className="lantern-rest" role="status"><span aria-hidden="true">❧</span><h2>Una raíz recuerda</h2><p>Vigilia {state.stage} guardada. {stageNames[state.stage] || "El último rastro"} te espera.</p><button className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); }}>Seguir entre la niebla →</button></div>}
   </LevelFrame>;
 }

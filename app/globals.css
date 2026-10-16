@@ -21,6 +21,7 @@ p { line-height: 1.65; }
 .margin-link, .save-mark, .traveler-seal { position: absolute; z-index: 15; }
 .margin-link { top: max(25px, env(safe-area-inset-top)); left: 30px; font-size: 13px; text-decoration: none; color: var(--gold); }
 .save-mark { left: 28px; bottom: 18px; font-size: 10px; color: #b9b298; letter-spacing: .07em; }
+.debug-test-mark { position: fixed; z-index: 66; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); padding: 5px 7px; border: 1px solid #b39d6b88; background: #152016dc; color: #ebd69d; font: 10px var(--font-marcellus), Georgia, serif; pointer-events: none; }
 .traveler-seal { right: 24px; bottom: 14px; background: #6e352d; border: 1px solid #b58763; border-radius: 50%; width: 52px; height: 52px; font-size: 11px; }
 .threshold, .book-scene, .book-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ambient-title { position: absolute; z-index: 8; top: max(20px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; text-align: center; font-size: 17px; letter-spacing: 0; color: #dacb9b; text-shadow: 0 2px 6px #000; white-space: nowrap; }

@@ -1,3 +1,5 @@
+import { DEBUG_UNLOCK_LEVELS } from "../lib/debugMode.js";
+
 // Percentages belong to the original 16:9 atlas. Replace only this configuration
 // when the seven-destination illustration is ready; never duplicate hotspots.
 export const mapConfig = {
@@ -26,4 +28,4 @@ export const isLevelAvailable = (id, completedLevels) => {
 // The first trial remains replayable for visitors migrated from the original
 // three-chapter story. Replaying cannot award another level or unlock a route.
 export const canVisitLevel = (id, completedLevels) =>
-  isLevelAvailable(id, completedLevels) || (id === "luciernagas" && completedLevels.includes(id));
+  (DEBUG_UNLOCK_LEVELS && Boolean(levelById(id))) || isLevelAvailable(id, completedLevels) || (id === "luciernagas" && completedLevels.includes(id));

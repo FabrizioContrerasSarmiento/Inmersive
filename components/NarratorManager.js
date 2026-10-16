@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import manifest from "@/public/audio/narrator/manifest.json";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import { levelForPath } from "@/data/levels";
+import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
 
 const NarratorContext = createContext(null);
 export const useNarrator = () => useContext(NarratorContext);
@@ -71,6 +72,6 @@ export default function NarratorManager({ children }) {
   const level = levelForPath(pathname);
   return <NarratorContext.Provider value={{ say, subtitle, enabled, unavailable }}>
     {children}
-    {level?.ready && <button className="narrator-seal" aria-pressed={enabled} aria-label={enabled ? "Desactivar narrador" : "Activar narrador"} onClick={toggle}>{enabled ? soundEnabled ? "Voz del ogro: sí" : "Voz en silencio" : "Voz del ogro: no"}</button>}
+    {level && (level.ready || DEBUG_UNLOCK_LEVELS) && <button className="narrator-seal" aria-pressed={enabled} aria-label={enabled ? "Desactivar narrador" : "Activar narrador"} onClick={toggle}>{enabled ? soundEnabled ? "Voz del ogro: sí" : "Voz en silencio" : "Voz del ogro: no"}</button>}
   </NarratorContext.Provider>;
 }

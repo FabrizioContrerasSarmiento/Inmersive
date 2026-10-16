@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { emptyProgress, completeProgress } from '../lib/progressModel.js';
+import { emptyDebugProgress, normalizeDebugProgress, completeDebugProgress, checkpointDebugProgress } from '../lib/debugProgress.js';
+
+test('the public flag opens all seven destinations only when its value is exactly true', () => {
+  const script = "import { levels, canVisitLevel } from './data/levels.js'; console.log(JSON.stringify(levels.filter(level => canVisitLevel(level.id, [])).map(level => level.id)))";
+  for (const [value, expected] of [
+    ['true', ['luciernagas', 'pantano', 'bosque', 'guardias', 'duloc', 'torre', 'castillo']],
+    ['false', ['luciernagas']],
+    ['', ['luciernagas']],
+  ]) {
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: process.cwd(),
+      env: { ...process.env, NEXT_PUBLIC_DEBUG_UNLOCK_LEVELS: value },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout.trim()), expected);
+  }
+});
+
+test('test completions and checkpoints can be out of order without changing linear progress', () => {
+  const saved = emptyProgress();
+  let trial = emptyDebugProgress();
+  assert.equal(completeProgress(saved, 'castillo'), saved);
+  assert.equal(checkpointDebugProgress(trial, 'castillo', 2), trial);
+  trial = checkpointDebugProgress(trial, 'castillo', 1);
+  assert.equal(trial.checkpoints.castillo, 1);
+  trial = completeDebugProgress(trial, 'castillo');
+  assert.deepEqual(trial.completedLevels, ['castillo']);
+  assert.deepEqual(trial.checkpoints, {});
+  assert.deepEqual(saved.completedLevels, []);
+  assert.deepEqual(normalizeDebugProgress(trial), trial);
+  assert.deepEqual(normalizeDebugProgress({ completedLevels: ['inventado'], checkpoints: { torre: 99 } }), emptyDebugProgress());
+});
