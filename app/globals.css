@@ -405,9 +405,12 @@ p { line-height: 1.65; }
 .rune-mark { position: absolute; z-index: 2; transform: translate(-50%, -50%) rotate(var(--mark-tilt)); width: clamp(47px, 5.5vw, 68px); height: clamp(52px, 6vw, 74px); border: 1px solid #b6a06b5e; border-radius: 45% 42% 50% 44%; background: radial-gradient(#283324, #0b150e 70%); color: #ddc98c; box-shadow: inset 0 0 13px #000; padding: 6px; cursor: pointer; transition: border-color .22s ease, color .22s ease, box-shadow .22s ease; }
 .rune-mark:disabled { cursor: default; }
 .rune-mark svg { width: 100%; height: 69%; opacity: .12; transition: opacity .22s ease; }
-.rune-mark span { display: block; font: 10px var(--font-marcellus), serif; opacity: .28; white-space: nowrap; }
+.rune-mark span { display: block; font: 10px var(--font-marcellus), serif; opacity: .28; white-space: nowrap; transition: opacity .22s ease; }
 .rune-mark[data-revealed='true'] svg, .rune-mark[data-revealed='true'] span { opacity: 1; }
 .rune-mark[data-revealed='true'] { border-color: #d5ca8c; box-shadow: 0 0 17px #bcd58480, inset 0 0 14px #d3bd6350; }
+.rune-mark[data-fading='true'] { border-color: #b6a06b5e; box-shadow: inset 0 0 13px #000; transition-duration: 3s; }
+.rune-mark[data-fading='true'] svg { opacity: .12; transition-duration: 3s; }
+.rune-mark[data-fading='true'] span { opacity: .28; transition-duration: 3s; }
 .rune-mark[data-preview='true'] { z-index: 4; border-color: #ffe6a2; color: #fff0b1; box-shadow: 0 0 35px 8px #eddf8388, inset 0 0 20px #d0b66899; }
 .rune-mark[data-found='true'] { opacity: .55; border-color: #a7d9a2; }
 .rune-mark:focus-visible { outline: 2px solid #fff0b1; outline-offset: 4px; }
@@ -417,7 +420,7 @@ p { line-height: 1.65; }
 .rune-blackout { position: absolute; z-index: 4; inset: -10px; background: #010403ed; pointer-events: none; }
 @media (max-width: 700px) { .rune-field { inset: 37% 8% 29%; } .rune-mark { width: 44px; height: 48px; padding: 4px; } .rune-mark span { font-size: 8px; } .rune-caption { bottom: -29px; font-size: 13px; } .rune-field .field-whisper { bottom: -49px; } }
 @media (max-height: 600px) and (orientation: landscape) { .rune-field { inset: 18% 32% 15%; } .rune-mark { width: 40px; height: 44px; } .rune-caption { bottom: 0; } .rune-field .field-whisper { bottom: -15px; } }
-@media (prefers-reduced-motion: reduce) { .rune-mark, .rune-mark svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rune-mark, .rune-mark svg, .rune-mark span { transition: none; } }
 
 /* An unfurled folio is the common reward for all seven trials. */
 .reward-overlay { position: fixed; z-index: 80; inset: 0; display: grid; place-items: center; padding: 18px; overflow-y: auto; background: #030704ed; animation: reward-darken .3s both; }
