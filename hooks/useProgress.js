@@ -12,31 +12,18 @@ import {
   signOut,
 } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { chapters } from "@/data/chapters";
+import { levels, isLevelAvailable } from "@/data/levels";
+import { STORAGE_KEY, emptyProgress, normalizeProgress, mergeProgress, collectedClues, completeProgress, checkpointProgress } from "@/lib/progressModel";
 import { getFirebaseServices, hasFirebaseConfig } from "@/lib/firebase";
 
-const STORAGE_KEY = "signal-88-progress";
 const ProgressContext = createContext(null);
-
-// Only a complete prefix of the story can be restored from local or cloud data.
-function normalizeClues(value) {
-  if (!Array.isArray(value)) return [];
-  const saved = new Set(value);
-  const clues = [];
-  for (const chapter of chapters) {
-    if (!saved.has(chapter.clueId)) break;
-    clues.push(chapter.clueId);
-  }
-  return clues;
-}
-
 function readLocal() {
-  try { return normalizeClues(JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]")); }
-  catch { return []; }
+  try { return normalizeProgress(JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null")); }
+  catch { return emptyProgress(); }
 }
-
-function saveLocal(clues) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clues));
+function saveLocal(progress) {
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); return true; }
+  catch { return false; }
 }
 
 function getProvider(user) {
@@ -63,42 +50,54 @@ async function saveUserProfile(user, db) {
 function useProgressState() {
   const pathname = usePathname();
   const previousPath = useRef(pathname);
-  const [clues, setClues] = useState([]);
-  const cluesRef = useRef([]);
+  const [progress, setProgress] = useState(emptyProgress);
+  const progressRef = useRef(emptyProgress());
+  const [storageAvailable, setStorageAvailable] = useState(true);
   const [ready, setReady] = useState(false);
-  const [startAtCover, setStartAtCover] = useState(false);
   const [syncState, setSyncState] = useState(hasFirebaseConfig ? "connecting" : "local");
   const remoteUserRef = useRef(null);
   const writeQueue = useRef(Promise.resolve());
   const generation = useRef(0);
   const pendingRemoteReset = useRef(false);
+  const resetSnapshot = useRef(null);
   const [authUser, setAuthUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  const saveRemote = useCallback((user, nextClues, replace = false) => {
+  const saveRemote = useCallback((user, nextProgress, replace = false) => {
     const { db } = getFirebaseServices();
     const write = writeQueue.current.catch(() => {}).then(() => setDoc(
       doc(db, "progress", user.uid),
-      { userId: user.uid, authProvider: getProvider(user), clues: nextClues, updatedAt: serverTimestamp() },
+      { userId: user.uid, authProvider: getProvider(user), ...nextProgress, clues: collectedClues(nextProgress), updatedAt: serverTimestamp() },
       { merge: !replace },
     ));
     writeQueue.current = write;
     return write;
   }, []);
 
-  useEffect(() => {
-    if (previousPath.current === "/prologo" && pathname !== "/prologo") setStartAtCover(false);
-    previousPath.current = pathname;
-  }, [pathname]);
+  const commit = useCallback((next) => {
+    progressRef.current = next;
+    setProgress(next);
+    setStorageAvailable(saveLocal(next));
+    const user = remoteUserRef.current;
+    if (user) saveRemote(user, next).catch(() => setSyncState("local"));
+  }, [saveRemote]);
 
   useEffect(() => {
-    const localClues = readLocal();
-    cluesRef.current = localClues;
-    saveLocal(localClues);
+    if (previousPath.current === "/prologo" && pathname !== "/prologo" && progressRef.current.startAtCover) {
+      commit({ ...progressRef.current, startAtCover: false });
+    }
+    previousPath.current = pathname;
+  }, [pathname, commit]);
+
+  useEffect(() => {
+    const localProgress = readLocal();
+    progressRef.current = localProgress;
+    const stored = saveLocal(localProgress);
     const hydrateLocal = window.setTimeout(() => {
-      setClues(cluesRef.current);
+      setProgress(progressRef.current);
       setReady(true);
+      setStorageAvailable(stored);
     }, 0);
     if (!hasFirebaseConfig) return () => window.clearTimeout(hydrateLocal);
 
@@ -131,7 +130,7 @@ function useProgressState() {
         await saveUserProfile(user, db);
         if (disposed) return;
         if (pendingRemoteReset.current) {
-          await saveRemote(user, [], true);
+          await saveRemote(user, resetSnapshot.current, true);
           pendingRemoteReset.current = false;
           if (disposed) return;
           setSyncState("cloud");
@@ -139,12 +138,12 @@ function useProgressState() {
         }
         const snapshot = await getDoc(doc(db, "progress", user.uid));
         if (disposed || observedGeneration !== generation.current || pendingRemoteReset.current) return;
-        const remoteClues = snapshot.exists() ? snapshot.data().clues : [];
-        const merged = normalizeClues([...cluesRef.current, ...(Array.isArray(remoteClues) ? remoteClues : [])]);
-        cluesRef.current = merged;
-        setClues(merged);
-        saveLocal(merged);
-        if (JSON.stringify(merged) !== JSON.stringify(remoteClues)) await saveRemote(user, merged);
+        const remoteProgress = snapshot.exists() ? snapshot.data() : emptyProgress();
+        const merged = mergeProgress(progressRef.current, remoteProgress);
+        progressRef.current = merged;
+        setProgress(merged);
+        setStorageAvailable(saveLocal(merged));
+        if (JSON.stringify(merged) !== JSON.stringify(remoteProgress)) await saveRemote(user, merged);
         if (disposed || observedGeneration !== generation.current) return;
         setAuthError("");
         setSyncState("cloud");
@@ -158,20 +157,22 @@ function useProgressState() {
     return () => { disposed = true; window.clearTimeout(hydrateLocal); window.clearTimeout(connectionTimeout); unsubscribe(); };
   }, [saveRemote]);
 
-  const discover = useCallback((clueId) => {
-    const nextChapter = chapters[cluesRef.current.length];
-    if (!nextChapter || nextChapter.clueId !== clueId) return false;
-    const nextClues = [...cluesRef.current, clueId];
-    cluesRef.current = nextClues;
-    saveLocal(nextClues);
-    setClues(nextClues);
-    const user = remoteUserRef.current;
-    if (user) saveRemote(user, nextClues).catch((error) => console.warn("No se pudo sincronizar el progreso.", error));
-    return true;
-  }, [saveRemote]);
+  const completeLevel = useCallback((id) => {
+    const previous = progressRef.current;
+    const next = completeProgress(previous, id);
+    if (next !== previous) commit(next);
+    return next.completedLevels.includes(id);
+  }, [commit]);
+
+  const saveCheckpoint = useCallback((id, stage) => {
+    const next = checkpointProgress(progressRef.current, id, stage);
+    if (next !== progressRef.current) commit(next);
+  }, [commit]);
 
   const resetExperience = useCallback(async () => {
     generation.current += 1;
+    const reset = emptyProgress(Math.max(Date.now(), progressRef.current.resetAt + 1), true);
+    resetSnapshot.current = reset;
     pendingRemoteReset.current = hasFirebaseConfig;
     if (hasFirebaseConfig) {
       try {
@@ -187,14 +188,13 @@ function useProgressState() {
             }, (error) => { window.clearTimeout(timeout); unsubscribe(); reject(error); });
           });
         }
-        await saveRemote(user, [], true);
+        await saveRemote(user, resetSnapshot.current, true);
         pendingRemoteReset.current = false;
       } catch (error) { pendingRemoteReset.current = false; throw error; }
     }
-    window.localStorage.removeItem(STORAGE_KEY);
-    cluesRef.current = [];
-    setClues([]);
-    setStartAtCover(true);
+    progressRef.current = reset;
+    setProgress(reset);
+    setStorageAvailable(saveLocal(reset));
   }, [saveRemote]);
 
   const signInWithGoogle = useCallback(async () => {
@@ -221,10 +221,14 @@ function useProgressState() {
     finally { setAuthLoading(false); }
   }, []);
 
-  const discovered = useMemo(() => new Set(clues), [clues]);
+  const discovered = useMemo(() => new Set(collectedClues(progress)), [progress]);
   return {
-    authError, authLoading, authUser, continueAsGuest, discover, discovered,
-    firebaseConfigured: hasFirebaseConfig, ready, resetExperience, startAtCover,
+    authError, authLoading, authUser, continueAsGuest, discovered, completeLevel, saveCheckpoint,
+    completedLevels: progress.completedLevels, checkpoints: progress.checkpoints,
+    currentLevel: levels[progress.completedLevels.length] || null,
+    canEnterLevel: (id) => isLevelAvailable(id, progress.completedLevels),
+    adventureComplete: progress.completedLevels.length === levels.length, storageAvailable,
+    firebaseConfigured: hasFirebaseConfig, ready, resetExperience, startAtCover: progress.startAtCover,
     signInWithGoogle, submitEmail, syncState,
   };
 }

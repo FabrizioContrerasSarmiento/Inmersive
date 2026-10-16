@@ -2,60 +2,44 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { chapters, isChapterUnlocked } from "@/data/chapters";
+import Link from "next/link";
+import { levels, mapConfig, isLevelAvailable } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
 
-const regions = {
-  pantano: { label: "El Pantano", style: { left: "3%", top: "38%", width: "39%", height: "56%" } },
-  duloc: { label: "Duloc", style: { left: "36%", top: "23%", width: "34%", height: "45%" } },
-  castillo: { label: "Castillo del Dragón", style: { left: "68%", top: "4%", width: "30%", height: "49%" } },
-};
-
-export default function RealmMap({ discovered }) {
+export default function RealmMap({ completedLevels }) {
   const [announcement, setAnnouncement] = useState("");
   const [activeBlocked, setActiveBlocked] = useState("");
   const { navigate, playSound } = useNarrative();
-
-  function blockedMessage(index) {
-    const previousRealm = index === 1 ? "Pantano" : "Duloc";
-    return `Completá ${previousRealm} para desbloquearlo`;
+  const current = levels[completedLevels.length];
+  function labelFor(level) {
+    if (completedLevels.includes(level.id)) return `${level.title}. Este rastro ya está en el libro.`;
+    if (level.id === current?.id && !level.ready) return `${level.title}. Este capítulo continúa en la próxima entrega.`;
+    return `Primero completá ${current?.title || "el viaje"}.`;
   }
-
-  function reportBlocked(chapter, index) {
-    const message = blockedMessage(index);
-    setAnnouncement(message);
-    setActiveBlocked(chapter.id);
-    playSound("seal");
-  }
-
-  function activateChapter(chapter, index) {
-    if (!isChapterUnlocked(index, discovered)) {
-      reportBlocked(chapter, index);
-      return;
-    }
-    navigate(`/archivo/${chapter.id}`);
-  }
-
   useEffect(() => {
     if (!activeBlocked) return;
-    const timeout = window.setTimeout(() => setActiveBlocked(""), 2800);
+    const timeout = window.setTimeout(() => setActiveBlocked(""), 3500);
     return () => window.clearTimeout(timeout);
   }, [activeBlocked]);
-
   return <section className="enchanted-map" aria-label="El mapa encantado">
-    <div className="map-artboard">
-      <Image className="map-art" src="/mapa-encantado.png" alt="Mapa encantado con El Pantano, Duloc y el Castillo del Dragón" fill sizes="100vw" preload />
-      {chapters.map((chapter, index) => {
-        const region = regions[chapter.id];
-        const unlocked = isChapterUnlocked(index, discovered);
-        const tooltip = unlocked ? region.label : blockedMessage(index);
-        const messageId = `map-lock-${chapter.id}`;
-        const shared = { className: "map-hotspot", style: region.style, "data-chapter": chapter.id, "data-tooltip": tooltip, "data-cursor": unlocked ? "VIAJAR" : "SELLADO", "data-revealed": activeBlocked === chapter.id };
-        return <button key={chapter.id} {...shared} type="button" aria-disabled={unlocked ? undefined : "true"} aria-describedby={unlocked ? undefined : messageId} aria-label={unlocked ? `Viajar a ${region.label}` : `${region.label}. ${tooltip}`} title={tooltip} onClick={() => activateChapter(chapter, index)}>
-          {unlocked ? <span className="visually-hidden">Viajar a {region.label}</span> : <span className="map-lock"><span className="map-lock-icon" aria-hidden="true">🔒</span><span id={messageId}>{tooltip}</span></span>}
+    <div className="map-artboard" style={{ aspectRatio: mapConfig.aspectRatio }}>
+      <Image className="map-art" src={mapConfig.image} alt={mapConfig.alt} fill sizes="100vw" preload />
+      {levels.map((level) => {
+        const unlocked = isLevelAvailable(level.id, completedLevels);
+        const done = completedLevels.includes(level.id);
+        const tooltip = unlocked ? level.title : labelFor(level);
+        const style = Object.fromEntries(Object.entries(level.hotspot).map(([key, value]) => [key, `${value}%`]));
+        const shared = { className: "map-hotspot level-hotspot", style, "data-chapter": level.id, "data-tooltip": tooltip, "data-cursor": unlocked ? "VIAJAR" : done ? "RECORDADO" : "SELLADO", "data-revealed": activeBlocked === level.id };
+        return <button key={level.id} {...shared} type="button" aria-disabled={unlocked ? undefined : "true"} aria-label={unlocked ? `Viajar a ${level.title}` : tooltip} onClick={() => {
+          if (unlocked) { navigate(level.href); return; }
+          setAnnouncement(tooltip); setActiveBlocked(level.id); playSound("seal");
+        }}>
+          {unlocked ? <span className="map-current-mark" aria-hidden="true">❧</span> : <span className="map-lock" aria-hidden="true">{done ? "❧" : "SELLADO"}</span>}
         </button>;
       })}
     </div>
+    {current && !current.ready && <p className="map-continuation">El rastro quedó guardado. «{current.title}» continúa en la próxima entrega.</p>}
+    {!current && <Link href="/final" className="map-epilogue ink-action">Abrir el epílogo →</Link>}
     <p className="visually-hidden" role="status" aria-live="polite">{announcement}</p>
   </section>;
 }

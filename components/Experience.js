@@ -3,31 +3,30 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { chapters, isChapterUnlocked } from "@/data/chapters";
+import { chapters } from "@/data/chapters";
 import { useProgress } from "@/hooks/useProgress";
 import AuthPanel from "@/components/AuthPanel";
-import ChapterInteraction from "@/components/ChapterInteraction";
+import FireflyLevel from "@/components/levels/FireflyLevel";
+import { levelById } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import BookScene from "@/components/BookScene";
 import RealmMap from "@/components/RealmMap";
 import FinalScene from "@/components/FinalScene";
 
 export default function Experience({ initialChapterId = null, view = "portada" }) {
-  const { navigate, playSound } = useNarrative();
+  const { playSound } = useNarrative();
   const router = useRouter();
   const [authOpen, setAuthOpen] = useState(false);
   const [resetError, setResetError] = useState("");
   const [resetting, setResetting] = useState(false);
   const [bookOpened, setBookOpened] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
   const [leaf, setLeaf] = useState(0);
-  const { authError, authLoading, authUser, continueAsGuest, discovered, discover, firebaseConfigured, ready, resetExperience, signInWithGoogle, startAtCover, submitEmail, syncState } = useProgress();
-  const chapterIndex = chapters.findIndex((item) => item.id === initialChapterId);
-  const chapter = chapters[chapterIndex];
-  const currentView = chapter ? "chapter" : view;
-  const complete = chapters.every((item) => discovered.has(item.clueId));
-  const isDiscovered = chapter ? discovered.has(chapter.clueId) : false;
-  const chapterUnlocked = isChapterUnlocked(chapterIndex, discovered);
-  const blockedRoute = (currentView === "chapter" && !chapterUnlocked) || (currentView === "final" && !complete);
+  const { authError, authLoading, authUser, continueAsGuest, discovered, completedLevels, canEnterLevel, adventureComplete, completeLevel, checkpoints, saveCheckpoint, storageAvailable, firebaseConfigured, ready, resetExperience, signInWithGoogle, startAtCover, submitEmail, syncState } = useProgress();
+  const level = levelById(initialChapterId);
+  const currentView = level ? "chapter" : view;
+  const complete = adventureComplete;
+  const blockedRoute = (currentView === "chapter" && !canEnterLevel(level.id) && !celebrating) || (currentView === "final" && !complete);
   const checkingCloud = firebaseConfigured && syncState === "connecting";
   const selected = chapters[leaf];
   const showStoryChrome = !["portada", "prologo", "mapa"].includes(currentView);
@@ -36,9 +35,10 @@ export default function Experience({ initialChapterId = null, view = "portada" }
     if (ready && blockedRoute && !checkingCloud && !resetting) router.replace("/mapa");
   }, [blockedRoute, checkingCloud, ready, resetting, router]);
 
-  function handleDiscover() {
-    if (!chapter || isDiscovered || !chapterUnlocked) return;
-    discover(chapter.clueId);
+  function handleLevelComplete(id) {
+    if (!level || level.id !== id || !canEnterLevel(id)) return;
+    setCelebrating(true);
+    completeLevel(id);
   }
 
   function turnCollection(direction) {
@@ -71,9 +71,9 @@ export default function Experience({ initialChapterId = null, view = "portada" }
 
       {currentView === "prologo" && <BookScene reader startClosed={startAtCover} initialSpread={startAtCover ? 0 : 1} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />}
 
-      {currentView === "mapa" && <RealmMap discovered={discovered} />}
+      {currentView === "mapa" && <RealmMap completedLevels={completedLevels} />}
 
-      {currentView === "chapter" && <ChapterInteraction key={chapter.id} chapter={chapter} discovered={isDiscovered} onDiscover={handleDiscover} />}
+      {currentView === "chapter" && <FireflyLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} />}
 
       {currentView === "coleccion" && <section className="manuscript collection-book" aria-label="Colección de páginas">
         <div className="binding" aria-hidden="true" />
@@ -90,6 +90,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
       </section>}
 
       {currentView === "final" && <FinalScene onRestart={handleReset} resetting={resetting} resetError={resetError} />}
+      {!storageAvailable && <p className="storage-warning" role="status">El navegador no permite guardar aquí. Mantené esta pestaña abierta para conservar tu avance.</p>}
       {authOpen && <AuthPanel authError={authError} authLoading={authLoading} onClose={() => setAuthOpen(false)} onContinueAsGuest={continueAsGuest} onGoogle={signInWithGoogle} onSubmitEmail={submitEmail} user={authUser} />}
     </main>
   );

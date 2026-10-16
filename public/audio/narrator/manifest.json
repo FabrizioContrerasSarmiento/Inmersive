@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "voice": {
+    "lang": "es-AR",
+    "pitch": 0.65,
+    "rate": 0.88
+  },
+  "levels": {
+    "luciernagas": {
+      "intro": {
+        "text": "Bueno… el pantano apagó las luces. Apartá las luciérnagas y leé lo que esconden las raíces.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/luciernagas-intro.ogg"
+      },
+      "error": {
+        "text": "Brillante. Despertaste al barro equivocado. Mirá la inscripción antes de elegir.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/luciernagas-error.ogg"
+      },
+      "hint": {
+        "text": "Las marcas verdaderas siguen un relato. No todo lo que brilla merece un dedo encima.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/luciernagas-hint.ogg"
+      },
+      "complete": {
+        "text": "No estuvo tan mal… para ser humano. La cebolla dejó su rastro entre esas raíces.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/luciernagas-complete.ogg"
+      }
+    },
+    "pantano": {
+      "intro": {
+        "text": "Una cebolla guarda más secretos que un rey. Y huele bastante mejor.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/pantano-intro.ogg"
+      },
+      "error": {
+        "text": "Esa capa está podrida. Hasta mi sopa tiene límites.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/pantano-error.ogg"
+      },
+      "hint": {
+        "text": "Lo que protege por fuera no siempre pertenece al corazón.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/pantano-hint.ogg"
+      },
+      "complete": {
+        "text": "Ahí está. Una cebolla encantada, con todas sus contradicciones.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/pantano-complete.ogg"
+      }
+    },
+    "bosque": {
+      "intro": {
+        "text": "Estos senderos mienten. Por suerte, los árboles son pésimos actores.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/bosque-intro.ogg"
+      },
+      "error": {
+        "text": "Volviste al claro. El bosque se ríe bajito, pero yo lo escucho.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/bosque-error.ogg"
+      },
+      "hint": {
+        "text": "Recordá el último refugio. La luz pasa; la memoria queda.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/bosque-hint.ogg"
+      },
+      "complete": {
+        "text": "Duloc, al fin. Limpiate el barro… o dejalo como firma.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/bosque-complete.ogg"
+      }
+    },
+    "guardias": {
+      "intro": {
+        "text": "Quietecito. Esos guardias oyen una mosca y le piden documentos.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/guardias-intro.ogg"
+      },
+      "error": {
+        "text": "Te vieron. Admito que esconderse no es una tradición de ogros.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/guardias-error.ogg"
+      },
+      "hint": {
+        "text": "Cuando la antorcha mira lejos, tus pies pueden contar su parte.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/guardias-hint.ogg"
+      },
+      "complete": {
+        "text": "Pasaste sin invitación. Mi clase favorita de ceremonia.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/guardias-complete.ogg"
+      }
+    },
+    "duloc": {
+      "intro": {
+        "text": "Un decreto en pedazos. Así ya parece más razonable.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/duloc-intro.ogg"
+      },
+      "error": {
+        "text": "Ese sello no encaja. La burocracia tiene dientes pequeños.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/duloc-error.ogg"
+      },
+      "hint": {
+        "text": "Las marcas del pantano y los blasones comparten una historia.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/duloc-hint.ogg"
+      },
+      "complete": {
+        "text": "El pergamino es tuyo. Procurá no usarlo para envolver la cebolla.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/duloc-complete.ogg"
+      }
+    },
+    "torre": {
+      "intro": {
+        "text": "El dragón duerme. Si roncara más bajo, esto sería casi agradable.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/torre-intro.ogg"
+      },
+      "error": {
+        "text": "Demasiado cerca del fuego. La receta no incluía humanos asados.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/torre-error.ogg"
+      },
+      "hint": {
+        "text": "Cada llamarada revela un refugio. Mirá antes de dar el paso.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/torre-hint.ogg"
+      },
+      "complete": {
+        "text": "Encontraste los fragmentos. Ahora falta convencerlos de quedarse juntos.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/torre-complete.ogg"
+      }
+    },
+    "castillo": {
+      "intro": {
+        "text": "Un espejo roto y un final terco. Vamos por partes, literalmente.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/castillo-intro.ogg"
+      },
+      "error": {
+        "text": "Ese reflejo no es el tuyo. El espejo también tiene mal carácter.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/castillo-error.ogg"
+      },
+      "hint": {
+        "text": "Las capas guardan la verdad; el pergamino cambia las reglas.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/castillo-hint.ogg"
+      },
+      "complete": {
+        "text": "Recuperaste la última página. Ahora sí: que el cuento termine a nuestra manera.",
+        "src": null,
+        "plannedSrc": "/audio/narrator/castillo-complete.ogg"
+      }
+    }
+  }
+}

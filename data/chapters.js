@@ -27,7 +27,3 @@ export const chapters = [
     color: "#a49abe", accent: "#dfc77f",
   },
 ];
-
-export function isChapterUnlocked(index, discovered) {
-  return index >= 0 && chapters.slice(0, index).every((chapter) => discovered.has(chapter.clueId));
-}

@@ -4,12 +4,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { usePathname, useRouter } from "next/navigation";
 import { gsap } from "gsap";
 import { createStoryAudio } from "@/lib/storyAudio";
+import { levelForPath } from "@/data/levels";
 import StoryCursor from "@/components/StoryCursor";
 
 const NarrativeContext = createContext(null);
 export const useNarrative = () => useContext(NarrativeContext);
-const journeyFor = (href) => href.startsWith("/archivo/pantano") ? "pantano" : href.startsWith("/archivo/duloc") ? "duloc" : href.startsWith("/archivo/castillo") ? "castillo" : "book";
-const sceneFor = (pathname) => pathname.startsWith("/archivo/") ? pathname.split("/")[2] : pathname === "/" ? "portada" : "book";
+const journeyFor = (href) => levelForPath(href)?.world || "book";
+const sceneFor = (pathname) => levelForPath(pathname)?.world || (pathname === "/" ? "portada" : "book");
 
 export default function NarrativeRuntime({ children }) {
   const router = useRouter();
@@ -27,11 +28,12 @@ export default function NarrativeRuntime({ children }) {
     return () => { engine.dispose(); audio.current = null; transition.current?.kill(); window.clearTimeout(timeout.current); };
   }, []);
   const playSound = useCallback((kind, detail) => { audio.current?.play(kind, detail); }, []);
-  async function toggleSound() {
-    const next = !soundEnabled;
+  const enableSound = useCallback(async (next) => {
     const available = await audio.current?.enable(next);
     setSoundEnabled(Boolean(next && available)); setSoundUnavailable(!available);
-  }
+    return available;
+  }, []);
+  function toggleSound() { void enableSound(!soundEnabled); }
   const navigate = useCallback((href) => {
     if (pending.current) return;
     if (new URL(href, location.origin).pathname === location.pathname) return;
@@ -113,7 +115,7 @@ export default function NarrativeRuntime({ children }) {
     return () => media.revert();
   }, [pathname]);
 
-  return <NarrativeContext.Provider value={{ playSound, navigate, soundEnabled }}>
+  return <NarrativeContext.Provider value={{ playSound, navigate, soundEnabled, enableSound }}>
     {children}
     <div className="page-curtain" ref={curtain} aria-hidden="true"><span /><span /><span /></div>
     <StoryCursor />

@@ -1,5 +1,6 @@
 import "./globals.css";
 import { Uncial_Antiqua, IM_Fell_English, Marcellus_SC } from "next/font/google";
+import NarratorManager from "@/components/NarratorManager";
 import NarrativeRuntime from "@/components/NarrativeRuntime";
 import { ProgressProvider } from "@/hooks/useProgress";
 
@@ -15,7 +16,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="es" className={`${uncial.variable} ${fell.variable} ${marcellus.variable}`}>
-      <body><ProgressProvider><NarrativeRuntime>{children}</NarrativeRuntime></ProgressProvider></body>
+      <body><ProgressProvider><NarrativeRuntime><NarratorManager>{children}</NarratorManager></NarrativeRuntime></ProgressProvider></body>
     </html>
   );
 }

@@ -4,26 +4,18 @@ Experiencia transmedia académica · Programación III, UMAI. Next.js App Router
 
 El Libro de los Cuentos perdió tres páginas: la persona visitante debe recuperarlas mediante un mapa encantado para restaurar o reescribir el final del relato.
 
-## Recorrido
+## Ampliación actual: siete niveles
+
+Esta entrega implementa **arquitectura compartida + Nivel 1**, según la opción por etapas del pedido. Los otros seis están configurados y sellados hasta implementar sus mecánicas completas. No se hicieron commit ni push automáticos.
+
+[Alcance, arquitectura, verificación y plan de continuación](docs/SIETE-NIVELES.md).
 
 ```text
-Libro → Prólogo → Mapa → Pantano → Duloc → Castillo del Dragón → Final
-                    ↕                cada pista abre el siguiente destino
-                 Colección
+Libro → Prólogo → Mapa → Luciérnagas → Capas → Bosque → Guardias → Código → Torre → Espejo → Epílogo
+                         implementado  └──────────── pendientes ────────────────────┘
 ```
 
-| Ruta | Escena e interacción |
-| --- | --- |
-| `/` | Libro procedural: tocar/raycast o «Abrir el libro»; después aparece el marcador al prólogo. |
-| `/prologo` | Tres páginas, con rueda, gesto, flechas, Page Up/Down y botones accesibles. |
-| `/mapa` | Atlas de pergamino, caminos SVG animados, sellos y un índice accesible de destinos. |
-| `/archivo/pantano` | Agua oscura y raíces. Cada toque abre una de las ocho capas y revela una palabra; sólo la última recupera **Cebolla encantada**. |
-| `/archivo/duloc` | Plaza de piedra y estandartes. Pulsar **Sol → Corona → Llave** recupera **Pergamino real**. Un error reinicia la secuencia. |
-| `/archivo/castillo` | Altar, antorchas y espejo ornamentado. Girar de −30° a **20°** alinea el haz y recupera **Fragmento del espejo mágico**. |
-| `/coleccion` | Hojas recuperadas, recuerdos y reinicio del viaje en «Notas al margen». |
-| `/final` | Epílogo bloqueado hasta reunir las tres páginas. |
-
-Los capítulos posteriores muestran una zona sellada al entrar por URL sin las pistas anteriores. Los puzzles son narrativos: el progreso local puede ser editado desde las herramientas del navegador y no constituye una barrera de seguridad.
+El mapa conserva su imagen original y define siete zonas en `data/levels.js`. Sólo abre el nivel actual e implementado. La experiencia conserva las tres pistas, obtenidas en los niveles 2, 5 y 7. Las partidas antiguas se migran sin perder objetos legítimos.
 
 ## Instalación y validación
 
@@ -39,37 +31,26 @@ npm run start
 
 `next/font/google` necesita acceso a `fonts.googleapis.com` y `fonts.gstatic.com` durante la compilación. Después las fuentes se sirven desde la propia aplicación; no hay enlaces CDN en el navegador. Si el entorno bloquea esos dominios, habilitarlos en su configuración de red. No desactivar TLS ni sustituir las fuentes en el código.
 
-## Cómo probar desde cero
+## Cómo probar esta entrega
 
-1. Abrir una ventana privada, o ir a Colección → Notas al margen → Borrar las huellas del viaje.
-2. En la portada, comprobar que todavía no hay enlace al prólogo. Activar sonido si se desea; abrir el libro tocándolo o con el botón.
-3. Recorrer el prólogo usando sus botones, la rueda o flechas del teclado. En la tercera hoja, desplegar el mapa.
-4. Verificar que sólo Pantano está disponible. Entrar por URL a Duloc o Castillo debe mostrar el sello.
-5. Tocar la cebolla o pulsar «Abrir capa» ocho veces. Ver una capa y una palabra nuevas con cada gesto. El primer sello aparece sólo al completar las ocho; regresar al mapa.
-6. En Duloc, probar primero una secuencia incorrecta. Resolver Sol → Corona → Llave, tanto con los relieves 3D como con los botones.
-7. En el castillo, usar cinco pasos a la derecha desde −30°. También se puede tocar el espejo para avanzar o arrastrarlo hacia ambos lados.
-8. Comprobar las tres páginas en Colección, recargar para verificar persistencia y abrir el final.
-9. Repetir en móvil y sólo con teclado. Emular `prefers-reduced-motion: reduce`: sin levitación, partículas animadas, cursor, vuelo de recompensa ni transiciones deslizantes.
-10. Visitar una URL inexistente para ver la página narrativa 404.
+1. Abrir una ventana privada y entrar a `/mapa`: sólo Luciérnagas está disponible.
+2. Intentar `/archivo/pantano`, `/archivo/duloc`, `/archivo/castillo` o `/final`: se regresa al mapa.
+3. Entrar a Luciérnagas y alzar la linterna. Explorar con mouse, dedo o Tab/flechas. Enter elige una marca revelada.
+4. Probar errores: las velas disminuyen; tres errores repiten sólo la vigilia actual.
+5. Completar cinco marcas por vigilia. Recargar tras la primera comprueba el checkpoint.
+6. Completar las tres: se guarda el rastro de la cebolla y el mapa anuncia la continuación pendiente.
+7. Activar narrador explícitamente, silenciar sonido y comprobar subtítulos. No se solicitan voces externas inexistentes.
+8. Probar móvil, paisaje, teclado y movimiento reducido.
 
-## Arquitectura y decisiones
+Pruebas de lógica:
 
-- `BookScene.js`: conserva la geometría y apertura del libro, con rótulos HTML reales en las fuentes del cuento.
-- `ChapterScene.js`: ciclo de vida Three.js, raycasting, resize, RAF limitado a unos 30 fps y pausa al ocultar la pestaña. En movimiento reducido sólo renderiza cuando cambia algo.
-- `lib/chapterWorlds.js`: tres constructores independientes de escenario, geometría, iluminación, shaders y partículas. No contiene el artefacto genérico anterior.
-- `ChapterInteraction.js`: estado React de cada puzzle. La pista se guarda al resolverlo, antes de la celebración, para no perderla al navegar.
-- `NarrativeRuntime.js`, `StoryCursor.js`, `RewardFeedback.js`: cortina de tres paneles, cursor contextual, magnetismo suave y vuelo de páginas. GSAP se limpia al desmontar y respeta movimiento reducido.
-- Las transiciones usan la misma cortina con lenguaje propio: hoja del libro, niebla/agua del pantano, decreto de Duloc y reflejo del castillo. Cada pista se guarda al resolver el puzzle; después su hoja vuela hacia los sellos.
-- `Prologue.js` y `RealmMap.js`: lectura progresiva y navegación por el atlas.
-- `lib/storyAudio.js`: un único motor Web Audio procedural. Empieza silenciado y sólo crea el contexto tras pulsar «Activar sonido». Incluye ambiente independiente para Pantano, Duloc y Castillo; tapa, papel, sello y apertura; respuestas para cada capa, símbolo y giro del espejo; viajes y recompensa. Al silenciar o esconder la pestaña se detienen las fuentes activas.
-- `hooks/useProgress.js`, `lib/firebase.js` y `AuthPanel.js`: integración existente conservada. También se conserva la clave histórica de localStorage para no perder partidas.
-- `app/loading.js`, `error.js` y `not-found.js`: estados de ruta con el mismo lenguaje narrativo.
+```bash
+node --test tests/level-progress.test.mjs
+```
 
-Todos los objetos se construyen con Three.js directo, sin React Three Fiber ni modelos externos. Los renderers limitan el pixel ratio a 2 y a 1,8 millones de píxeles por cuadro; liberan RAF, listeners, geometrías, materiales, texturas y contexto WebGL. Si WebGL falla, los controles HTML permiten completar el relato.
-
-Se estudió el clone de Resn como referencia de patrones generales de respuesta al puntero, continuidad entre escenas y estados de audio. No se incorporó su código, estructura, estilo ni recursos.
-
-Más detalle en [GUIA-THREEJS.md](./GUIA-THREEJS.md).
+El libro 3D, las ilustraciones, los tres constructores Three.js, el epílogo, fuentes,
+cursor y autenticación se conservan. Ver el documento de ampliación para el nuevo
+formato de progreso y la lista de niveles pendientes.
 
 ## Identidad y créditos
 
@@ -113,21 +94,10 @@ La escritura utiliza `{ merge: true }`, por lo que conserva los campos que ya ex
 
 Si el proyecto ya posee reglas de Firestore, los bloques de `firestore.rules` deben integrarse con las reglas existentes. Publicar el archivo completo sin revisar podría reemplazar otras reglas del proyecto.
 
-## Modelo de datos inicial
+## Modelo de progreso
 
-```js
-// progress/{uid}
-{
-  userId: "uid-del-usuario-anonimo",
-  authProvider: "anonymous",
-  clues: ["cebolla-encantada", "pergamino-real", "fragmento-espejo-magico"],
-  updatedAt: serverTimestamp()
-}
-```
-
-El UID se utiliza dos veces de manera intencional:
-
-- como identificador del documento `progress/{uid}`;
-- como valor del campo `userId` para hacer visible la relación en Firestore.
-
-Las reglas verifican que ambos valores coincidan con `request.auth.uid`. El usuario anónimo correspondiente puede consultarse en Firebase Authentication.
+El documento `progress/{uid}` conserva `userId`, `authProvider` y `updatedAt`.
+Ahora incluye `schemaVersion: 2`, `completedLevels`, `checkpoints`, `resetAt` y
+`startAtCover`. `clues` se deriva de los niveles completados para compatibilidad.
+La única fuente React está en `ProgressProvider`; el modelo y la migración están
+descritos en [SIETE-NIVELES.md](docs/SIETE-NIVELES.md).
