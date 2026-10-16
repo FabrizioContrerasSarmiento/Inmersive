@@ -8,8 +8,8 @@ export const mapConfig = {
 
 export const levels = [
   { id: "luciernagas", title: "Luciérnagas del Pantano", world: "pantano", ready: true, phases: 3, attempts: 3, reward: "El rastro de la cebolla", phaseLabel: "Vigilia", completionCopy: "Cinco marcas, tres vigilias. Las raíces señalan el camino.", hotspot: { left: 6, top: 54, width: 19, height: 27 } },
-  { id: "pantano", title: "Las capas de la cebolla", world: "pantano", ready: false, phases: 3, attempts: 3, clueId: "cebolla-encantada", reward: "Cebolla encantada", hotspot: { left: 26, top: 65, width: 18, height: 28 } },
-  { id: "bosque", title: "El bosque de los caminos falsos", world: "pantano", ready: false, phases: 3, attempts: 3, reward: "El paso a Duloc", hotspot: { left: 27, top: 33, width: 18, height: 27 } },
+  { id: "pantano", title: "Las capas de la cebolla", world: "pantano", ready: true, phases: 3, attempts: 3, clueId: "cebolla-encantada", reward: "Cebolla encantada", phaseLabel: "Capa", hotspot: { left: 26, top: 65, width: 18, height: 28 } },
+  { id: "bosque", title: "El bosque de los caminos falsos", world: "pantano", ready: true, phases: 3, attempts: 3, reward: "Marca del Bosque", phaseLabel: "Tramo", hotspot: { left: 27, top: 33, width: 18, height: 27 } },
   { id: "guardias", title: "Los guardias de Duloc", world: "duloc", ready: false, phases: 3, attempts: 3, reward: "El sello de entrada", hotspot: { left: 46, top: 57, width: 18, height: 28 } },
   { id: "duloc", title: "El código del pergamino real", world: "duloc", ready: false, phases: 3, attempts: 3, clueId: "pergamino-real", reward: "Pergamino real", hotspot: { left: 46, top: 25, width: 18, height: 27 } },
   { id: "torre", title: "La torre del dragón", world: "castillo", ready: false, phases: 2, attempts: 4, reward: "Los fragmentos del espejo", hotspot: { left: 67, top: 39, width: 17, height: 29 } },

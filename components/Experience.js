@@ -7,6 +7,8 @@ import { chapters } from "@/data/chapters";
 import { useProgress } from "@/hooks/useProgress";
 import AuthPanel from "@/components/AuthPanel";
 import FireflyLevel from "@/components/levels/FireflyLevel";
+import OnionLevel from "@/components/levels/OnionLevel";
+import ForestLevel from "@/components/levels/ForestLevel";
 import RewardParchment from "@/components/levels/RewardParchment";
 import { levelById } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
@@ -78,7 +80,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
 
       {currentView === "mapa" && <RealmMap completedLevels={completedLevels} />}
 
-      {currentView === "chapter" && <FireflyLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} />}
+      {currentView === "chapter" && (level.id === "pantano" ? <OnionLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} /> : level.id === "bosque" ? <ForestLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} /> : <FireflyLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} />)}
 
       {currentView === "coleccion" && <section className="manuscript collection-book" aria-label="Colección de páginas">
         <div className="binding" aria-hidden="true" />

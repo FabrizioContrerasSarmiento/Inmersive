@@ -30,44 +30,44 @@
     },
     "pantano": {
       "intro": {
-        "text": "Una cebolla guarda más secretos que un rey. Y huele bastante mejor.",
+        "text": "Mirá sus capas un instante. Del corazón hacia afuera, cada sello guarda su lugar. Girá la muesca antes de acercarlas.",
         "src": null,
         "plannedSrc": "/audio/narrator/pantano-intro.ogg"
       },
       "error": {
-        "text": "Esa capa está podrida. Hasta mi sopa tiene límites.",
+        "text": "Esa piel no encaja. Volvió a la mesa; las capas bien puestas siguen a salvo.",
         "src": null,
         "plannedSrc": "/audio/narrator/pantano-error.ogg"
       },
       "hint": {
-        "text": "Lo que protege por fuera no siempre pertenece al corazón.",
+        "text": "Buscá el sello que sigue en el relato y dejá la muesca mirando al norte.",
         "src": null,
         "plannedSrc": "/audio/narrator/pantano-hint.ogg"
       },
       "complete": {
-        "text": "Ahí está. Una cebolla encantada, con todas sus contradicciones.",
+        "text": "Ahí está. La cebolla encantada volvió entera al Libro de los Cuentos.",
         "src": null,
         "plannedSrc": "/audio/narrator/pantano-complete.ogg"
       }
     },
     "bosque": {
       "intro": {
-        "text": "Estos senderos mienten. Por suerte, los árboles son pésimos actores.",
+        "text": "Observá los giros mientras arde el sendero. Cuando se apague, avanzá una piedra por vez.",
         "src": null,
         "plannedSrc": "/audio/narrator/bosque-intro.ogg"
       },
       "error": {
-        "text": "Volviste al claro. El bosque se ríe bajito, pero yo lo escucho.",
+        "text": "Ese camino era falso. El último claro te espera; la ruta volverá a iluminarse.",
         "src": null,
         "plannedSrc": "/audio/narrator/bosque-error.ogg"
       },
       "hint": {
-        "text": "Recordá el último refugio. La luz pasa; la memoria queda.",
+        "text": "Desde tu piedra, buscá la dirección que señaló la rama más vieja.",
         "src": null,
         "plannedSrc": "/audio/narrator/bosque-hint.ogg"
       },
       "complete": {
-        "text": "Duloc, al fin. Limpiate el barro… o dejalo como firma.",
+        "text": "La Marca del Bosque apareció entre las raíces. El camino hacia Duloc ya se deja ver.",
         "src": null,
         "plannedSrc": "/audio/narrator/bosque-complete.ogg"
       }

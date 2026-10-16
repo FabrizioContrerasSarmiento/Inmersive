@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advanceSession, initialSession } from "@/lib/levelSession";
 
-export default function useLevelSession({ checkpoint = 0, phases, attempts, marks = 5, runeFinal = false }) {
+export default function useLevelSession({ checkpoint = 0, phases, attempts, marks = 5, marksByStage, runeFinal = false, resetOnWrong = false, cooldownMs = 650 }) {
   const [state, setState] = useState(() => initialSession(checkpoint));
   const current = useRef(state);
   const lockedUntil = useRef(0);
@@ -12,13 +12,13 @@ export default function useLevelSession({ checkpoint = 0, phases, attempts, mark
     const now = performance.now();
     if (["correct", "wrong"].includes(event.type) && now < lockedUntil.current) return null;
     const previous = current.current;
-    const next = advanceSession(previous, event, { phases, attempts, marks, runeFinal });
+    const next = advanceSession(previous, event, { phases, attempts, marks, marksByStage, runeFinal, resetOnWrong });
     if (next === previous) return null;
-    lockedUntil.current = now + 650;
+    lockedUntil.current = now + cooldownMs;
     current.current = next;
     setState(next);
     return next;
-  }, [phases, attempts, marks, runeFinal]);
+  }, [phases, attempts, marks, marksByStage, runeFinal, resetOnWrong, cooldownMs]);
   useEffect(() => {
     if (state.status !== "playing") return;
     let last = performance.now();

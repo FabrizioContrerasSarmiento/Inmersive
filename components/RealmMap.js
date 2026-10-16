@@ -34,7 +34,7 @@ export default function RealmMap({ completedLevels }) {
           if (unlocked) { navigate(level.href); return; }
           setAnnouncement(tooltip); setActiveBlocked(level.id); playSound("seal");
         }}>
-          {unlocked ? <span className="map-current-mark" aria-hidden="true">{done ? "REJUGAR · LUCIÉRNAGAS" : "ENTRAR · LUCIÉRNAGAS"}</span> : <span className="map-lock" aria-hidden="true">{done ? "❧" : "SELLADO"}</span>}
+          {unlocked ? <span className="map-current-mark" aria-hidden="true">{done ? "REJUGAR" : "ENTRAR"} · {level.id === "luciernagas" ? "LUCIÉRNAGAS" : level.id === "pantano" ? "CEBOLLA" : "BOSQUE"}</span> : <span className="map-lock" aria-hidden="true">{done ? "❧" : "SELLADO"}</span>}
         </button>;
       })}
     </div>
