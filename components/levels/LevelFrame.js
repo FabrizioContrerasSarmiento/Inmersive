@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useNarrator } from "@/components/NarratorManager";
 
-export default function LevelFrame({ level, session, children, onHint, canRequestHint = true, hint, instructions }) {
+export default function LevelFrame({ level, session, children, onHint, canRequestHint = true, hint, instructions, layout, backdrop }) {
   const { subtitle, unavailable } = useNarrator();
-  return <section className={`level-chamber level-${level.id}`} data-stage={session.stage + 1} data-status={session.status} data-feedback={session.feedback} aria-labelledby="level-heading">
-    {children}
+  return <section className={`level-chamber level-${level.id}`} data-layout={layout} data-stage={session.stage + 1} data-status={session.status} data-feedback={session.feedback} aria-labelledby="level-heading">
+    {backdrop}
+    {layout !== "flow" && children}
     <header className="level-inscription"><span className="folio">{level.regionLabel} · {level.phaseLabel || "Etapa"} {Math.min(session.stage + 1, level.phases)} de {level.phases}</span><h1 id="level-heading">{level.title}</h1></header>
     <div className="level-candles" role="img" aria-label={`${level.attempts - session.mistakes} de ${level.attempts} oportunidades en esta vigilia`}>
       {Array.from({ length: level.attempts }, (_, index) => <i key={index} data-lit={index >= session.mistakes} aria-hidden="true"><b /></i>)}
@@ -20,6 +21,7 @@ export default function LevelFrame({ level, session, children, onHint, canReques
       </div>
       {hint && hint !== subtitle && <p className="level-hint" role="status">{hint}</p>}
     </div>
+    {layout === "flow" && <div className="level-body">{children}</div>}
   </section>;
 }
 

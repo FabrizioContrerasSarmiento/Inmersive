@@ -183,7 +183,7 @@ function useProgressState() {
 
   const completeLevel = useCallback((id) => {
     if (DEBUG_UNLOCK_LEVELS) {
-      const next = completeDebugProgress(debugRef.current, id, progressRef.current.completedLevels);
+      const next = completeDebugProgress(debugRef.current, id);
       if (next !== debugRef.current) commitDebug(next);
       return next.completedLevels.includes(id);
     }

@@ -118,22 +118,22 @@
     },
     "torre": {
       "intro": {
-        "text": "El fuego recuerda la escalera. Mirá sus pasos y quedate quieto cuando el dragón vuelva a respirar.",
+        "text": "El fuego puede liberar los fragmentos. Incliná los escudos y guiá cada ráfaga hacia el brasero que espera.",
         "src": null,
         "plannedSrc": "/audio/narrator/torre-intro.ogg"
       },
       "error": {
-        "text": "Ese paso no estaba en la luz. Volvés al último rellano; los sectores anteriores siguen a salvo.",
+        "text": "La fragua perdió el fuego. Sólo esta fase vuelve a empezar; las cadenas anteriores siguen rotas.",
         "src": null,
         "plannedSrc": "/audio/narrator/torre-error.ogg"
       },
       "hint": {
-        "text": "El dragón avisa antes de soplar. Esperá inmóvil y mirá la siguiente piedra.",
+        "text": "La luz tenue enseña el primer reflejo. Seguí desde allí el ángulo de cada escudo y evitá la piedra.",
         "src": null,
         "plannedSrc": "/audio/narrator/torre-hint.ogg"
       },
       "complete": {
-        "text": "Los fragmentos del espejo están a salvo. Cada reflejo conserva una parte de la verdad.",
+        "text": "Las cadenas cedieron al fuego. Cada fragmento conserva una parte de la verdad.",
         "src": null,
         "plannedSrc": "/audio/narrator/torre-complete.ogg"
       }
@@ -150,12 +150,12 @@
         "plannedSrc": "/audio/narrator/castillo-error.ogg"
       },
       "hint": {
-        "text": "El espejo pide memoria, manos pacientes y los objetos que recuperaste durante el viaje.",
+        "text": "Los bordes recuerdan su lugar. Orientá cada signo antes de reunir los fragmentos.",
         "src": null,
         "plannedSrc": "/audio/narrator/castillo-hint.ogg"
       },
       "complete": {
-        "text": "Las páginas perdidas finalmente recuerdan su final. El espejo reúne todo el cuento.",
+        "text": "Los fragmentos reunidos recuerdan la verdad. El cuento ya puede llegar al epílogo.",
         "src": null,
         "plannedSrc": "/audio/narrator/castillo-complete.ogg"
       }

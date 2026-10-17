@@ -4,110 +4,139 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChapterScene from "@/components/ChapterScene";
 import InteractiveParticles from "@/components/InteractiveParticles";
 import LevelFrame from "@/components/levels/LevelFrame";
-import SwampGlyph from "@/components/levels/SwampGlyph";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import { useNarrator } from "@/components/NarratorManager";
 import useLevelSession from "@/hooks/useLevelSession";
-import { adjacentForestSteps, forestDirection } from "@/lib/forestTrail";
-import { createTowerTrial, towerLight, towerMarks, towerSteps } from "@/lib/towerTrial";
+import { acceptsDragonFire, createFirePuzzle, fireMarks, firstFirePreview, shieldEndpoints, snapShieldAngle, traceDragonFire } from "@/lib/dragonFire";
 
-const names = ["La escalera de ceniza", "El puente calcinado", "Las cuatro voces del fuego"];
-const directions = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+const names = ["El primer reflejo", "La fragua de piedra", "Las cadenas del dragón"];
+const verses = ["Un escudo puede doblar hasta el aliento de un dragón.", "La piedra detiene el fuego. Tres escudos deben guiarlo hasta los braseros I y II.", "Cuatro reflejos, tres braseros. Los dos últimos escudos necesitan enfriarse después de cada ráfaga."];
 const noop = () => {};
-const same = (a, b) => Boolean(a && b && a.x === b.x && a.y === b.y);
+const pathFor = (segments) => segments.map(s => `M${s.from.x},${s.from.y}L${s.to.x},${s.to.y}`).join(" ");
 
-function TowerBoard({ trial, state, onStep, onRune, onAtmosphere }) {
-  const field = useRef(null);
+function FireBoard({ puzzle, state, onJudge, onFlame, hint }) {
+  const arena = useRef(null), drag = useRef(null), locked = useRef(false), timers = useRef(new Set());
   const pointer = useRef({ x: .5, y: .5, active: false });
-  const [elapsed, setElapsed] = useState(0);
-  const [note, setNote] = useState("");
+  const [angles, setAngles] = useState(() => Object.fromEntries(puzzle.shields.map(s => [s.id, s.initialAngle])));
+  const [shot, setShot] = useState(null), [firing, setFiring] = useState(false), [hot, setHot] = useState([]), [released, setReleased] = useState(false);
+  const [note, setNote] = useState("Orientá los escudos y llamá al fuego cuando estés listo.");
   const { playSound } = useNarrative();
-  const altar = state.stage === 2 && state.marks >= towerSteps[2];
-  const light = altar ? { mode: "altar", lit: false, preview: false } : towerLight(elapsed, state.stage);
-  const current = trial.path[Math.min(state.marks, towerSteps[state.stage])];
-  const cells = useMemo(() => Array.from({ length: 36 }, (_, index) => ({ x: index % 6, y: Math.floor(index / 6) })), []);
-  const targets = useMemo(() => cells.filter((_, i) => i % 2 === 0).map((point) => ({ id: `${point.x}-${point.y}`, x: (point.x + .5) / 6, y: (point.y + .5) / 6 })), [cells]);
+  const trace = useMemo(() => traceDragonFire(puzzle, angles), [puzzle, angles]);
+  const preview = firstFirePreview(trace);
+  const targets = useMemo(() => [...puzzle.shields, ...puzzle.braziers].map(p => ({ ...p, x: p.x / 1000, y: p.y / 600 })), [puzzle]);
   useEffect(() => {
-    let previous = performance.now();
-    const timer = window.setInterval(() => {
-      const now = performance.now();
-      if (!document.hidden) setElapsed((value) => value + Math.min(250, now - previous));
-      previous = now;
-    }, 100);
-    return () => window.clearInterval(timer);
+    locked.current = false;
+    const pending = timers.current;
+    return () => { pending.forEach(timer => window.clearTimeout(timer)); pending.clear(); drag.current = null; locked.current = true; };
   }, []);
-  useEffect(() => {
-    onAtmosphere(light.lit);
-    if (light.mode === "fire" || light.mode === "preview") playSound("travelCastillo");
-    if (light.mode === "warning") playSound("cover");
-  }, [light.mode, light.lit, onAtmosphere, playSound]);
-  useEffect(() => { if (!light.preview) field.current?.focus({ preventScroll: true }); }, [light.preview]);
-  function illuminate(event) {
-    const bounds = field.current.getBoundingClientRect();
-    pointer.current = { x: (event.clientX - bounds.left) / bounds.width, y: (event.clientY - bounds.top) / bounds.height, active: true };
+  function later(callback, duration) {
+    const timer = window.setTimeout(() => { timers.current.delete(timer); callback(); }, duration);
+    timers.current.add(timer);
   }
-  function move(dx, dy) {
-    if (light.preview || altar) return;
-    const point = { x: current.x + dx, y: current.y + dy };
-    if (point.x < 0 || point.x > 5 || point.y < 0 || point.y > 5) { setNote("La pared termina aquí."); return; }
-    setNote(""); onStep(point, light.mode === "fire");
+  function rotate(id, value) {
+    if (locked.current || hot.includes(id)) return;
+    setAngles(current => ({ ...current, [id]: snapShieldAngle(value) }));
+    setShot(null);
   }
-  function key(event) {
-    const direction = directions[event.code];
-    if (direction && !altar) { event.preventDefault(); if (!event.repeat) move(...direction); }
+  function locate(event) {
+    const box = arena.current.getBoundingClientRect();
+    return { x: (event.clientX - box.left) / box.width * 1000, y: (event.clientY - box.top) / box.height * 600 };
   }
-  const message = { prepare: "El dragón inspira… prepará la memoria.", preview: "Memorizá los pasos numerados antes de que se apaguen.", walk: "Avanzá por el sendero recordado. Si el fuego vuelve, quedate inmóvil.", warning: "El dragón inspira. ¡Detené tus pasos!", fire: "Llamarada: quedate inmóvil bajo la piedra.", altar: "Las cuatro runas esperan el orden que mostró el fuego." }[light.mode];
-  const previewRune = state.stage === 2 && light.mode === "preview" ? Math.min(3, Math.floor(Math.max(0, elapsed - 3200) / 2000)) : -1;
-  return <div className="tower-workspace" data-mode={light.mode}>
-    <div className="endgame-verse"><span>{names[state.stage]}</span><p role="status">{message}</p><small>{Math.min(state.marks, towerSteps[state.stage])} de {towerSteps[state.stage]} pasos · sector {state.stage + 1} de 3</small></div>
-    <div ref={field} className="tower-field" tabIndex={0} role="group" aria-label="Escalera de la torre. WASD, flechas o baldosas vecinas para avanzar. No te muevas durante la llamarada." onKeyDown={key} onPointerDown={illuminate} onPointerMove={illuminate} onPointerLeave={() => { pointer.current.active = false; }} onPointerCancel={() => { pointer.current.active = false; }} onPointerUp={(event) => { if (event.pointerType !== "mouse") pointer.current.active = false; }}>
-      {cells.map((cell) => {
-        const pathIndex = trial.path.findIndex((point) => same(point, cell));
-        const obstacle = trial.obstacles.some((point) => same(point, cell));
-        const burned = trial.burned.some((point) => same(point, cell));
-        const here = same(current, cell);
-        const adjacent = adjacentForestSteps(current, cell);
-        return <button key={`${cell.x},${cell.y}`} type="button" className="tower-stone" data-safe={pathIndex >= 0} data-lit={light.lit} data-obstacle={obstacle} data-burned={burned} data-current={here} data-visited={pathIndex >= 0 && pathIndex <= state.marks} disabled={light.preview || altar || !adjacent} aria-label={`Baldosa ${cell.x + 1}, ${cell.y + 1}${light.lit && pathIndex >= 0 ? `, paso ${pathIndex}` : obstacle ? ", piedra derrumbada" : burned ? ", zona quemada" : ""}`} onFocus={() => { pointer.current = { x: (cell.x + .5) / 6, y: (cell.y + .5) / 6, active: true }; }} onClick={() => move(cell.x - current.x, cell.y - current.y)}>{here ? "✦" : light.lit && pathIndex >= 0 ? pathIndex : obstacle ? "▤" : burned ? "×" : "·"}</button>;
-      })}
-      <InteractiveParticles targets={targets} pointer={pointer} onReveal={noop} darkness={3} seed={state.seed} active variant="embers" />
+  function illuminate(event) { const p = locate(event); pointer.current = { x: p.x / 1000, y: p.y / 600, active: true }; }
+  function down(event, shield) {
+    if (event.button !== 0 || locked.current || hot.includes(shield.id)) return;
+    const p = locate(event);
+    drag.current = { id: shield.id, point: p, center: shield, angle: angles[shield.id], bearing: Math.atan2(p.y - shield.y, p.x - shield.x), nearCenter: Math.hypot(p.x - shield.x, p.y - shield.y) < 22 };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function move(event) {
+    const held = drag.current; if (!held) return;
+    const p = locate(event);
+    const change = held.nearCenter ? (p.x - held.point.x) * .6 : (Math.atan2(p.y - held.center.y, p.x - held.center.x) - held.bearing) * 180 / Math.PI;
+    rotate(held.id, held.angle + change);
+  }
+  function release(event) {
+    if (drag.current) playSound("mirrorStep");
+    drag.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }
+  function shoot() {
+    if (locked.current || hot.length) return;
+    locked.current = true; setFiring(true); setShot(null); setNote("El dragón inspira… los escudos quedan fijos durante la ráfaga.");
+    playSound("cover");
+    const result = traceDragonFire(puzzle, angles);
+    const correct = acceptsDragonFire(puzzle, result, state.marks);
+    const final = correct && state.stage === 2 && state.marks === 2;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    later(() => {
+      setShot({ ...result, correct }); onFlame(true); playSound("travelCastillo");
+      if (state.stage === 2) {
+        const warming = puzzle.shields.filter(s => s.heats && result.shieldIds.includes(s.id)).map(s => s.id);
+        setHot(warming); later(() => setHot([]), 2600);
+      }
+      setNote(correct ? `El brasero ${state.marks + 1} recibe el fuego.` : result.stopped === "stone" ? "La piedra cortó la ráfaga. Se apagan sólo los braseros de esta fase." : result.targetId ? "Ese brasero no era el siguiente, o faltó pasar por un escudo. Esta fase vuelve a empezar." : "El fuego no alcanzó el brasero. Revisá los ángulos de esta fase.");
+      if (final) { setReleased(true); playSound("mirrorResolve"); }
+      later(() => { onFlame(false); onJudge(correct); setFiring(false); locked.current = false; }, final ? reduced ? 500 : 1500 : reduced ? 300 : 1000);
+    }, reduced ? 180 : 600);
+  }
+  return <div className="fire-workspace">
+    <div className="fire-inscription"><h2>{names[state.stage]}</h2><p>{verses[state.stage]}</p><p className="fire-order">{puzzle.braziers.map((b, i) => <span key={b.id} data-lit={i < state.marks} data-next={i === state.marks}>{["I", "II", "III"][i]} {i < state.marks ? "encendido" : i === state.marks ? "siguiente" : "espera"}</span>)}</p></div>
+    <p className="fire-notice" role="status">{hint || note}{hot.length > 0 && " El metal está rojo: esperá a que enfríe."}</p>
+    <div ref={arena} className="fire-arena" data-firing={firing} data-released={released} onPointerMove={illuminate} onPointerDown={illuminate} onPointerLeave={() => { pointer.current.active = false; }} onPointerCancel={() => { pointer.current.active = false; }} onPointerUp={(event) => { if (event.pointerType !== "mouse") pointer.current.active = false; }}>
+      <svg viewBox="0 0 1000 600" className="fire-tableau" role="img" aria-label={`Fragua con ${puzzle.shields.length} escudos y ${puzzle.braziers.length} braseros numerados. El dragón sopla desde la izquierda.`}>
+        <defs><radialGradient id="forge-floor"><stop stopColor="#40302d"/><stop offset="1" stopColor="#100d13"/></radialGradient><filter id="forge-glow"><feGaussianBlur stdDeviation="5"/></filter><pattern id="forge-stone" width="40" height="28" patternUnits="userSpaceOnUse"><rect width="39" height="27" rx="3" fill="#423b3e" stroke="#171116"/></pattern></defs>
+        <rect width="1000" height="600" rx="24" fill="url(#forge-floor)"/>
+        <g transform={`translate(0 ${puzzle.source.y - 48})`} className="fire-dragon"><path d="M0 4L34 16 52 8 46 35 72 48 45 64 32 83 0 92Z" fill="#493b31" stroke="#ad8350" strokeWidth="3"/><path d="M20 6L10 -14 40 14M45 43L58 49 44 54" fill="#e6bd68"/><circle cx="32" cy="32" r="5" fill="#f4a44a"/></g>
+        {puzzle.rocks.map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} rx="10" fill="url(#forge-stone)" stroke="#78695c" strokeWidth="3"/>)}
+        {preview && !firing && <path className="fire-preview" d={pathFor([preview])} />}
+        {shot && <g className="fire-burst"><path d={pathFor(shot.segments)} stroke="#ed6729" strokeWidth="22" filter="url(#forge-glow)"/><path className="fire-beam" d={pathFor(shot.segments)} stroke="#ffe3a0" strokeWidth="6"/></g>}
+        {puzzle.braziers.map((b, i) => <g key={b.id} transform={`translate(${b.x} ${b.y})`} className="fire-brazier" data-lit={i < state.marks || shot?.correct && shot.targetId === b.id}>
+          <circle r={b.radius + 7} fill="#19141a" stroke={i === state.marks ? "#e1bd71" : "#75634f"} strokeWidth="3"/>
+          <path className="brazier-flame" d="M-16 6Q-24 -6 -5 -24Q-8 -11 3 -5Q20 -22 16 1Q14 17 0 18Q-13 18 -16 6Z" fill="#f9b357"/>
+          <path d="M-25 11Q0 32 25 11L19 27H-19ZM-12 28L-18 41M12 28L18 41" fill="#6b5235" stroke="#b89562" strokeWidth="3"/>
+          <text y="-39" textAnchor="middle">{["I", "II", "III"][i]}</text>
+        </g>)}
+        {puzzle.shields.map((s, i) => { const [a, b] = shieldEndpoints(s, angles[s.id]); return <g key={s.id} className="fire-shield-art" data-hot={hot.includes(s.id)}>
+          <circle cx={s.x} cy={s.y} r="25" fill="#302e34" stroke="#b69a67" strokeWidth="3"/>
+          <path d={`M${a.x},${a.y}L${b.x},${b.y}`} stroke="#c6d2d6" strokeWidth="14" strokeLinecap="round"/><circle cx={s.x} cy={s.y} r="8" fill="#d5b371"/>
+          <text x={s.x} y={s.y + 56} textAnchor="middle">Escudo {i + 1}</text>
+        </g>; })}
+        {state.stage === 2 && <g className="fire-prison" transform="translate(890 510)"><path d="M-20 -23L4 -37 22 -9 5 14ZM-26 8L-5 22 -18 42 -40 20ZM15 22L40 5 42 36 20 43Z" fill="#b4d3ce" stroke="#f5e3b1" strokeWidth="2"/><g className="fire-chains" fill="none" stroke="#807461" strokeWidth="7"><path d="M-50 -40L50 45M50 -40L-50 45"/></g></g>}
+      </svg>
+      <InteractiveParticles targets={targets} pointer={pointer} onReveal={noop} darkness={2} seed={state.seed} active variant="embers" />
+      {puzzle.shields.map((s, i) => <button key={s.id} type="button" className="fire-shield-handle" data-shield={s.id} data-angle={angles[s.id]} style={{ left: `${s.x / 10}%`, top: `${s.y / 6}%` }} disabled={firing || hot.includes(s.id)} aria-label={`Escudo ${i + 1}, ${angles[s.id]} grados. Arrastrá para girar o usá los controles inferiores.`} onPointerDown={e => down(e, s)} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onKeyDown={e => { if (["ArrowLeft", "ArrowRight"].includes(e.key)) { e.preventDefault(); rotate(s.id, angles[s.id] + (e.key === "ArrowRight" ? 2.5 : -2.5)); } }} />)}
     </div>
-    {state.stage === 2 && <div className="tower-runes" role="group" aria-label="Runas del altar final">
-      {trial.runes.map((rune) => <button key={rune.id} type="button" data-rune={rune.id} data-glowing={previewRune >= 0 && trial.order[previewRune].id === rune.id} disabled={!altar || trial.order.slice(0, state.marks - towerSteps[2]).some((item) => item.id === rune.id)} onClick={() => onRune(rune.id)} aria-label={`Activar ${rune.name}`}><SwampGlyph id={rune.id} /><span>{rune.name}</span></button>)}
-      {light.preview && <p role="status">{previewRune >= 0 ? `${previewRune + 1}. ${trial.order[previewRune].name}` : "Recordá también las cuatro voces."}</p>}
-    </div>}
-    {!altar && <div className="tower-controls" role="group" aria-label="Pasos en la torre">{[[-1, 0, "oeste", "←"], [0, -1, "norte", "↑"], [0, 1, "sur", "↓"], [1, 0, "este", "→"]].map(([dx, dy, name, glyph]) => <button key={name} type="button" disabled={light.preview} onClick={() => move(dx, dy)} aria-label={`Ir al ${name}`}>{glyph}</button>)}</div>}
-    <p className="endgame-note" role="status">{note}</p>
+    <div className="fire-adjustments" role="group" aria-label="Controles de rotación de los escudos">
+      {puzzle.shields.map((s, i) => <fieldset key={s.id} disabled={firing || hot.includes(s.id)}><legend>Escudo {i + 1}{hot.includes(s.id) ? " · caliente" : ""}</legend><div><button type="button" aria-label={`Girar escudo ${i + 1} a la izquierda`} onClick={() => { rotate(s.id, angles[s.id] - 7.5); playSound("mirrorStep"); }}>↶</button><output>{angles[s.id]}°</output><button type="button" aria-label={`Girar escudo ${i + 1} a la derecha`} onClick={() => { rotate(s.id, angles[s.id] + 7.5); playSound("mirrorStep"); }}>↷</button></div><input type="range" min="0" max="177.5" step="2.5" value={angles[s.id]} aria-label={`Ángulo del escudo ${i + 1}`} onChange={e => rotate(s.id, Number(e.target.value))} /></fieldset>)}
+    </div>
+    <button type="button" className="paper-tag fire-call" disabled={firing || hot.length > 0} onClick={shoot}>{firing ? "El dragón está soplando…" : hot.length ? "Los escudos se están enfriando…" : "Llamar la ráfaga →"}</button>
+    {released && <p className="fire-release" role="status">Las cadenas se rompen. Los fragmentos vuelven a brillar.</p>}
   </div>;
 }
 
 export default function TowerLevel({ level, checkpoint = 0, onCheckpoint, onComplete }) {
-  const { state, send } = useLevelSession({ checkpoint, phases: 3, attempts: level.attempts, marksByStage: towerMarks, resetOnWrong: true, cooldownMs: 240 });
-  const trial = useMemo(() => createTowerTrial(state.seed, state.stage), [state.seed, state.stage]);
-  const { say } = useNarrator();
-  const { playSound } = useNarrative();
-  const [fire, setFire] = useState(false);
-  const [hint, setHint] = useState("");
-  const atmosphere = useCallback((value) => setFire(value), []);
+  const { state, send } = useLevelSession({ checkpoint, phases: 3, attempts: 3, marksByStage: fireMarks, resetOnWrong: true, cooldownMs: 240 });
+  const puzzle = useMemo(() => createFirePuzzle(state.seed, state.stage), [state.seed, state.stage]);
+  const { say } = useNarrator(); const { playSound } = useNarrative();
+  const [fire, setFire] = useState(false), [hint, setHint] = useState("");
+  const flame = useCallback(value => setFire(value), []);
   useEffect(() => { const timer = window.setTimeout(() => say(level.id, "intro"), 30); return () => window.clearTimeout(timer); }, [level.id, say]);
-  function begin() { const seed = window.crypto.getRandomValues(new Uint32Array(1))[0]; send({ type: "start", seed }); }
+  function begin() { send({ type: "start", seed: window.crypto.getRandomValues(new Uint32Array(1))[0] }); say(level.id, "intro", verses[state.stage]); }
   function judge(correct) {
     const next = send({ type: correct ? "correct" : "wrong" }); if (!next) return;
-    setHint("");
+    setHint(""); setFire(false);
     if (!correct) { playSound("error"); say(level.id, "error"); }
-    else if (next.status === "checkpoint") { onCheckpoint(level.id, next.stage); playSound("magic"); say(level.id, "intro", "Un rellano a salvo. La torre conserva el sector que atravesaste."); }
+    else if (next.status === "checkpoint") { onCheckpoint(level.id, next.stage); playSound("magic"); say(level.id, "intro", "Una cadena cede. La siguiente fragua espera tus escudos."); }
     else if (next.status === "complete") onComplete(level.id);
-    else playSound("symbolCorrect", next.marks % 3);
+    else { playSound("seal"); say(level.id, "intro", "Ese brasero ya arde. Ajustá el último reflejo hacia el siguiente número."); }
   }
   function requestHint() {
-    const index = state.marks;
-    const text = index >= towerSteps[state.stage] ? `La siguiente voz tiene nombre de ${trial.order[index - towerSteps[state.stage]]?.name.toLowerCase()}.` : `La siguiente piedra está hacia el ${forestDirection(trial.path[index], trial.path[index + 1])}. Esperá a que pase la llamarada.`;
+    const text = state.stage === 0 ? "El fuego llega desde la izquierda; incliná el escudo para enviarlo hacia arriba." : state.stage === 1 ? "Subí desde el primer escudo, cruzá hacia el tercero y usá el último reflejo para elegir el brasero." : "Primero subí, después cruzá y bajá entre los escudos. El cuarto decide qué brasero recibe el fuego.";
     setHint(text); say(level.id, "hint", text);
   }
-  return <LevelFrame level={level} session={state} onHint={requestHint} canRequestHint={state.failures >= 2} hint={hint} instructions="El fuego muestra un sendero numerado y luego lo oculta. Recordá cada paso y avanzá con WASD, flechas, mouse o controles táctiles. La respiración anuncia cada llamarada: quedarse inmóvil siempre es seguro. Un paso falso devuelve al inicio del sector. En el último rellano, repetí las cuatro runas en el orden iluminado. Dos fallos habilitan un susurro.">
-    <ChapterScene chapterId="torre" state={{ fire }} onAction={noop} />
-    <div className="tower-veil" aria-hidden="true" />
-    {state.status === "waiting" && <div className="lantern-rest"><span aria-hidden="true">♜</span><h2>{names[state.stage]}</h2><p>Escuchá al dragón. El fuego mostrará dónde poner los pies.</p><button type="button" className="paper-tag" onClick={begin}>Esperar la primera llamarada</button>{checkpoint > 0 && <small>Volvés al último rellano guardado.</small>}</div>}
-    {state.status === "playing" && <TowerBoard key={state.revision} trial={trial} state={state} onStep={(point, burning) => judge(!burning && same(point, trial.path[state.marks + 1]))} onRune={(id) => judge(trial.order[state.marks - towerSteps[2]]?.id === id)} onAtmosphere={atmosphere} />}
-    {state.status === "checkpoint" && <div className="lantern-rest" role="status"><span aria-hidden="true">✧</span><h2>Un rellano recuerda</h2><p>{names[state.stage]} espera más arriba.</p><button type="button" className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); }}>Subir al siguiente sector →</button></div>}
+  return <LevelFrame level={level} session={state} backdrop={<><ChapterScene chapterId="torre" state={{ fire }} onAction={noop} /><div className="tower-veil" aria-hidden="true" /></>} layout={state.status === "playing" ? "flow" : undefined} onHint={requestHint} canRequestHint={state.failures >= 2} hint={hint} instructions="Arrastrá cada escudo, usá ↶/↷ o ajustá su ángulo con el deslizador. El fuego debe pasar por todos los escudos y encender los braseros en orden I, II, III. La línea tenue sólo muestra el primer reflejo. Llamá la ráfaga cuando estés listo: durante el disparo no se puede girar. La piedra bloquea el fuego. Los escudos rojos necesitan enfriarse. Un error apaga sólo los braseros de la fase actual.">
+    {state.status === "waiting" && <div className="lantern-rest"><span aria-hidden="true">♜</span><h2>{names[state.stage]}</h2><p>{verses[state.stage]}</p><button type="button" className="paper-tag" onClick={begin}>Entrar a la fragua</button>{checkpoint > 0 && <small>Las cadenas anteriores siguen rotas.</small>}</div>}
+    {state.status === "playing" && <FireBoard key={state.revision} puzzle={puzzle} state={state} onJudge={judge} onFlame={flame} hint={hint} />}
+    {state.status === "checkpoint" && <div className="lantern-rest" role="status"><span aria-hidden="true">✧</span><h2>Una cadena cede</h2><p>{names[state.stage]}</p><button type="button" className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); say(level.id, "intro", verses[state.stage]); }}>Abrir la siguiente fragua →</button></div>}
   </LevelFrame>;
 }

@@ -1,42 +1,58 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTowerTrial, towerSteps, towerMarks, towerLight } from '../lib/towerTrial.js';
-import { createMirrorPuzzle, mirrorShards, fitsMirrorShard, stepEscapingShard, finalMirrorCombination } from '../lib/mirrorPuzzle.js';
+import { createFirePuzzle, traceDragonFire, acceptsDragonFire, reflectFire, firstFirePreview, fireMarks } from '../lib/dragonFire.js';
+import { createMirrorPuzzle, fitsMirrorShard, stepEscapingShard } from '../lib/mirrorPuzzle.js';
 import { initialSession, advanceSession } from '../lib/levelSession.js';
-import { emptyProgress, completeProgress, checkpointProgress, collectedClues, mergeProgress } from '../lib/progressModel.js';
+import { emptyProgress, completeProgress, checkpointProgress, collectedClues, mergeProgress, normalizeProgress } from '../lib/progressModel.js';
 import { canVisitLevel, levels } from '../data/levels.js';
 
-test('tower paths remain traversable, avoid burned stones and vary across journeys', () => {
-  for (let seed = 1; seed <= 100; seed++) for (let stage = 0; stage < 3; stage++) {
-    const trial = createTowerTrial(seed, stage);
-    assert.equal(trial.path.length, towerSteps[stage] + 1);
-    assert.equal(new Set(trial.path.map(p => `${p.x},${p.y}`)).size, trial.path.length);
-    trial.path.forEach((point, index) => {
-      assert.ok(point.x >= 0 && point.x < 6 && point.y >= 0 && point.y < 6);
-      if (index) assert.equal(Math.abs(point.x - trial.path[index - 1].x) + Math.abs(point.y - trial.path[index - 1].y), 1);
-      assert.ok(![...trial.burned, ...trial.obstacles].some(p => p.x === point.x && p.y === point.y));
-    });
-    assert.equal(new Set(trial.order.map(rune => rune.id)).size, 4);
-    assert.deepEqual(trial, createTowerTrial(seed, stage));
-    const previewEnd = 9200 + stage * 2000;
-    assert.equal(towerLight(previewEnd - 1, stage).mode, 'preview');
-    assert.equal(towerLight(previewEnd, stage).mode, 'walk');
-    assert.equal(towerLight(previewEnd + 9000, stage).mode, 'warning');
-    assert.equal(towerLight(previewEnd + 10500, stage).mode, 'fire');
+function aim(puzzle, target) {
+  const points = [puzzle.source, ...puzzle.shields, puzzle.braziers[target]];
+  return Object.fromEntries(puzzle.shields.map((shield, i) => {
+    const before = points[i], after = points[i + 2];
+    return [shield.id, ((Math.atan2(shield.y - before.y, shield.x - before.x) + Math.atan2(after.y - shield.y, after.x - shield.x)) * 90 / Math.PI + 180) % 180];
+  }));
+}
+
+test('all three forges have a physical solution with every shield and their ordered braziers', () => {
+  for (let seed = 1; seed <= 30; seed++) for (let stage = 0; stage < 3; stage++) {
+    const puzzle = createFirePuzzle(seed, stage);
+    assert.equal(puzzle.shields.length, [1, 3, 4][stage]);
+    assert.equal(puzzle.braziers.length, stage + 1);
+    for (let target = 0; target < puzzle.braziers.length; target++) {
+      const result = traceDragonFire(puzzle, aim(puzzle, target));
+      assert.ok(acceptsDragonFire(puzzle, result, target));
+      assert.equal(result.shieldIds.length, puzzle.shields.length);
+      if (target > 0) assert.ok(!acceptsDragonFire(puzzle, result, target - 1));
+      const preview = firstFirePreview(result);
+      assert.ok(Math.hypot(preview.to.x - preview.from.x, preview.to.y - preview.from.y) <= 90.001);
+    }
   }
-  assert.notDeepEqual(createTowerTrial(1, 2).order, createTowerTrial(2, 2).order);
 });
 
-test('a wrong final tower rune restores only its sector and preserves its memorized order', () => {
-  const rules = { phases: 3, attempts: 3, marksByStage: towerMarks, resetOnWrong: true };
+test('reflection follows the shield angle, stones block fire, and bad angles do not snap to a solution', () => {
+  const north = reflectFire({ x: 1, y: 0 }, 135);
+  assert.ok(Math.abs(north.x) < 1e-10 && Math.abs(north.y + 1) < 1e-10);
+  const puzzle = createFirePuzzle(42, 2);
+  const missed = traceDragonFire(puzzle, Object.fromEntries(puzzle.shields.map(s => [s.id, 0])));
+  assert.equal(missed.stopped, 'stone');
+  assert.ok(!acceptsDragonFire(puzzle, missed, 0));
+  const angles = aim(puzzle, 0);
+  angles['shield-3'] += 15;
+  assert.ok(!acceptsDragonFire(puzzle, traceDragonFire(puzzle, angles), 0));
+});
+
+test('a failed burst resets only the current forge and extinguishes its already lit braziers', () => {
+  const rules = { phases: 3, attempts: 3, marksByStage: fireMarks, resetOnWrong: true };
   let state = advanceSession(initialSession(2), { type: 'start', seed: 49 }, rules);
-  const order = createTowerTrial(state.seed, state.stage).order;
-  for (let i = 0; i < 16; i++) state = advanceSession(state, { type: 'correct' }, rules);
+  state = advanceSession(state, { type: 'correct' }, rules);
   state = advanceSession(state, { type: 'wrong' }, rules);
   assert.equal(state.stage, 2);
   assert.equal(state.marks, 0);
   assert.equal(state.failures, 1);
-  assert.deepEqual(createTowerTrial(state.seed, state.stage).order, order);
+  for (let i = 0; i < 3; i++) state = advanceSession(state, { type: 'correct' }, rules);
+  assert.equal(state.status, 'complete');
+  assert.equal(advanceSession(state, { type: 'correct' }, rules), state);
 });
 
 test('shards start apart, require manual orientation and have bounded spring movement', () => {
@@ -62,23 +78,18 @@ test('shards start apart, require manual orientation and have bounded spring mov
       assert.equal(piece.x, still.x);
       assert.equal(piece.y, still.y);
     }
-    const solution = puzzle.code.map(id => mirrorShards.findIndex(p => p.id === id));
-    assert.ok(finalMirrorCombination(puzzle.code, solution, 3, true, true));
-    assert.ok(!finalMirrorCombination(puzzle.code, solution, 3, true, false));
-    assert.ok(!finalMirrorCombination(puzzle.code, solution, 2, true, true));
-    assert.ok(!finalMirrorCombination(puzzle.code, solution, 3, false, true));
-    assert.ok(!finalMirrorCombination(puzzle.code, puzzle.dials, 3, true, true));
+
   }
 });
 
-test('tower to mirror progression and all four mirror checkpoints reset to the initial book', () => {
+test('tower to mirror progression and three mirror phases reset to the initial book', () => {
   let progress = emptyProgress();
   for (const id of ['luciernagas', 'pantano', 'bosque', 'guardias', 'duloc']) progress = completeProgress(progress, id);
   assert.equal(canVisitLevel('torre', progress.completedLevels), true);
   assert.equal(canVisitLevel('castillo', progress.completedLevels), false);
   progress = completeProgress(progress, 'torre');
-  for (let stage = 1; stage < 4; stage++) progress = checkpointProgress(progress, 'castillo', stage);
-  assert.deepEqual(progress.checkpoints, { castillo: 3 });
+  for (let stage = 1; stage < 3; stage++) progress = checkpointProgress(progress, 'castillo', stage);
+  assert.deepEqual(progress.checkpoints, { castillo: 2 });
   progress = completeProgress(progress, 'castillo');
   assert.equal(progress.completedLevels.length, 7);
   assert.equal(collectedClues(progress).length, 3);
@@ -87,4 +98,12 @@ test('tower to mirror progression and all four mirror checkpoints reset to the i
   assert.deepEqual(mergeProgress(progress, reset), reset);
   assert.deepEqual(collectedClues(reset), []);
   assert.deepEqual(levels.filter(l => canVisitLevel(l.id, reset.completedLevels)).map(l => l.id), ['luciernagas']);
+});
+
+test('saves at the retired fourth phase resume at phase three without granting completion', () => {
+  const saved = { ...emptyProgress(), completedLevels: levels.slice(0, 6).map(l => l.id), checkpoints: { castillo: 3 } };
+  const normalized = normalizeProgress(saved);
+  assert.deepEqual(normalized.checkpoints, { castillo: 2 });
+  assert.equal(normalized.completedLevels.length, 6);
+  assert.equal(levels.find(l => l.id === 'castillo').phases, 3);
 });

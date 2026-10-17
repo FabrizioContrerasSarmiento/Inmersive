@@ -88,7 +88,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
 
       {currentView === "chapter" && (() => {
         const Trial = { pantano: OnionLevel, bosque: ForestLevel, guardias: GuardLevel, duloc: RoyalCodeLevel, torre: TowerLevel, castillo: MirrorLevel }[level.id] || FireflyLevel;
-        return <Trial key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} discovered={discovered} />;
+        return <Trial key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} />;
       })()}
 
       {currentView === "coleccion" && <section className="manuscript collection-book" aria-label="Colección de páginas">

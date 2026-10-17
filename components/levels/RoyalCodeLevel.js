@@ -6,7 +6,8 @@ import LevelFrame from "@/components/levels/LevelFrame";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import { useNarrator } from "@/components/NarratorManager";
 import useLevelSession from "@/hooks/useLevelSession";
-import { acceptsRoyalPhrase, acceptsRoyalSeal, cipherSigns, compass, createRoyalCipher } from "@/lib/royalCipher";
+import { acceptsRoyalPhrase, acceptsRoyalSeal, cipherSigns, compass, createRoyalCipher, royalPhraseText } from "@/lib/royalCipher";
+import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
 
 const titles = ["La clave de las marcas", "Los sellos del decreto", "La frase escondida"];
 const sealVerses = ["Aquello que recordó la primera runa", "Aquello que guardó el corazón", "Aquello que abrió el bosque", "Aquello que rige las torres"];
@@ -106,6 +107,7 @@ function PhrasePhase({ puzzle, onCorrect, onWrong }) {
     <div className="cipher-verse"><span>{titles[2]}</span><p>{orderVerse}</p><small>Tres signos abren una sola frase</small></div>
     <div className="cipher-phrase" role="group" aria-label="Descifrar la frase del decreto">
       <p>{puzzle.variant ? "EL ___ DEVUELVE LA ___ AL ___" : "LA ___ ABRE EL ___ AL ___"}</p>
+      {DEBUG_UNLOCK_LEVELS && <small className="cipher-debug-solution">SOLUCIÓN DE PRUEBA: {royalPhraseText(puzzle)}</small>}
       <div className="cipher-phrase-slots">{slots.map((item, index) => <button type="button" key={index} onClick={() => place(index)} aria-label={`Palabra ${index + 1}. Muesca al ${compass[puzzle.phraseTurns[index]]}. ${item ? `Símbolo ${puzzle.pieces.find((piece) => piece.id === item.id)?.glyph}, orientación ${compass[item.turn]}` : "Vacía"}`}><span>{item ? puzzle.pieces.find((piece) => piece.id === item.id)?.glyph : "◇"}</span><small>↥ {compass[puzzle.phraseTurns[index]]}</small></button>)}</div>
     </div>
     <div className="cipher-phrase-tray" role="group" aria-label="Signos para la frase">
@@ -142,7 +144,7 @@ export default function RoyalCodeLevel({ level, checkpoint = 0, onCheckpoint, on
   }
   function hint() {
     const count = hintCount + 1; setHintCount(count);
-    const phraseHint = count === 1 ? "La runa habla de memoria; la hoja habla del camino. Las torres esperan al final." : `Las muescas del decreto miran hacia ${puzzle.phraseTurns.map((turn) => compass[turn]).join(", ")}.`;
+    const phraseHint = count === 1 ? puzzle.variant ? "Primero el sendero del bosque, después lo que recuerda la runa; al final, el reino de las torres." : "Primero lo que recuerda la runa, después el sendero del bosque; al final, el reino de las torres." : `Las muescas del decreto miran hacia ${puzzle.phraseTurns.map((turn) => compass[turn]).join(", ")}.`;
     say(level.id, "hint", state.stage === 2 ? phraseHint : "La runa recuerda, la cebolla tiene capas, el bosque abre camino y Duloc guarda el reino.");
   }
   const hintText = hintCount ? state.stage === 2 ? hintCount === 1 ? "Pensá en la runa, el sendero y las torres; el verso indica su orden." : `Las muescas miran al ${puzzle.phraseTurns.map((turn) => compass[turn]).join(", ")}.` : "Cada signo nombra algo vivido antes de llegar a Duloc." : "";

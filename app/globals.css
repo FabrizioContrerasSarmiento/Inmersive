@@ -644,33 +644,14 @@ p { line-height: 1.65; }
 
 /* Last leaves: the dragon's stair and the fractured mirror. */
 .tower-veil, .mirror-veil { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, #0b0712b0, #07070cde 85%); }
-.tower-workspace, .mirror-workspace { position: absolute; z-index: 8; inset: 0; pointer-events: none; }
+.mirror-workspace { position: absolute; z-index: 8; inset: 0; pointer-events: none; }
 .endgame-verse { position: absolute; top: 10%; right: 8%; width: min(430px, 38%); color: #e2cba4; text-align: center; text-shadow: 0 2px 7px #000; }
 .endgame-verse > span { font: italic 17px var(--font-fell), Georgia, serif; }
 .endgame-verse p { font: clamp(17px, 1.7vw, 22px)/1.25 var(--font-fell), Georgia, serif; margin: 6px 0; }
 .endgame-verse small { font: 11px var(--font-marcellus), Georgia, serif; color: #c9b58e; }
 .endgame-note { position: absolute; top: 73%; left: 50%; transform: translateX(-50%); width: min(580px, 90%); margin: 0; text-align: center; font: italic 14px/1.25 var(--font-fell), Georgia, serif; color: #ead2a3; text-shadow: 0 2px 6px #000; }
-.tower-field { position: absolute; top: 26%; left: 50%; transform: translateX(-50%); width: min(560px, 54%); height: 35%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 3px; padding: 7px; border: 2px solid #71534b; border-radius: 8px 13px 7px 11px; background: #0b080c; box-shadow: inset 0 0 35px #000, 0 0 42px #080509; pointer-events: auto; touch-action: none; }
-.tower-field:focus-visible { outline: 1px solid #edcc92; outline-offset: 4px; }
-.tower-stone { padding: 0; border: 1px solid #8c6d5d44; border-radius: 3px 5px 4px 2px; background: #201920; color: #706068; font: 17px var(--font-fell), Georgia, serif; transition: background .6s, color .6s, box-shadow .6s; }
-.tower-stone:disabled { opacity: 1; }
-.tower-stone[data-obstacle='true'] { background: repeating-linear-gradient(20deg, #262027 0 6px, #171218 6px 8px); }
-.tower-stone[data-burned='true'] { color: #a66442; background: radial-gradient(#4b261b55, #160c10); }
-.tower-stone[data-safe='true'][data-lit='true'] { color: #fff1bc; background: #835129; box-shadow: inset 0 0 20px #ffb45977, 0 0 13px #f89b4544; }
-.tower-stone[data-visited='true'] { border-color: #bda77780; color: #b2ad91; }
-.tower-stone[data-current='true'] { color: #f9dda6; background: #705437; text-shadow: 0 0 13px #ffd8a0; }
-.tower-workspace[data-mode='warning'] .tower-field { border-color: #dc8c57; box-shadow: 0 0 25px #b9592e3d; }
-.tower-workspace[data-mode='fire'] .tower-field { box-shadow: 0 0 45px #ea7a3d5a; }
-.tower-controls, .tower-runes, .mirror-guides { position: absolute; top: 65%; left: 50%; transform: translateX(-50%); display: flex; justify-content: center; gap: 9px; pointer-events: auto; }
-.tower-controls button, .mirror-guides button:not(.paper-tag) { min-width: 44px; min-height: 44px; padding: 4px; border: 1px solid #b59e74; border-radius: 44% 48% 43% 46%; background: #2c222bd9; color: #ecd5ad; font-size: 22px; }
-.tower-runes { top: 63%; }
-.tower-runes button { position: relative; width: 52px; height: 52px; padding: 4px; background: #29202bd9; border: 1px solid #aa825d; border-radius: 5px; color: #d6b383; }
-.tower-runes button svg { width: 30px; height: 30px; }
-.tower-runes button span { display: block; font-size: 9px; }
-.tower-runes button[data-glowing='true'] { opacity: 1; background: #a56c39; color: #fff1b9; box-shadow: 0 0 20px #ffc17777; }
-.tower-runes p { position: absolute; bottom: 100%; width: 280px; margin: 4px 0; text-align: center; font-size: 13px; }
-.level-torre[data-stage='3'] .tower-controls { top: 72%; }
-.level-torre[data-stage='3'] .endgame-note { top: 78%; }
+.mirror-guides { position: absolute; top: 65%; left: 50%; transform: translateX(-50%); display: flex; justify-content: center; gap: 9px; pointer-events: auto; }
+.mirror-guides button:not(.paper-tag) { min-width: 44px; min-height: 44px; padding: 4px; border: 1px solid #b59e74; border-radius: 44% 48% 43% 46%; background: #2c222bd9; color: #ecd5ad; font-size: 22px; }
 
 .mirror-search, .mirror-capture { position: absolute; top: 29%; left: 23%; width: 54%; height: 37%; pointer-events: auto; touch-action: none; border-top: 1px solid #b7a68a55; border-bottom: 1px solid #b7a68a55; background: radial-gradient(ellipse, #25253577, #0b0913b5 77%); }
 .mirror-hidden-shard, .escaping-shard { position: absolute; width: 64px; height: 82px; transform: translate(-50%, -50%); padding: 4px; border: 0; background: transparent; color: #c1d2d6; touch-action: none; }
@@ -701,17 +682,6 @@ p { line-height: 1.65; }
 .mirror-loose-piece[data-dragging='true'] { z-index: 6; }
 .mirror-loose-piece[data-selected='true'] { filter: drop-shadow(0 0 9px #d9c17c); }
 .mirror-turn { position: absolute; z-index: 3; bottom: 0; right: -5px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #b19a6b; background: #28212d; color: #ebd4a4; font-size: 22px; }
-.mirror-final-seal { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; padding: 16px; border-top: 2px double #ac9360; border-bottom: 2px double #ac9360; background: radial-gradient(ellipse, #655d4755, #14101ddd); pointer-events: auto; }
-.mirror-final-seal::after { content: ''; position: absolute; inset: -8px; background: radial-gradient(ellipse, #11101cf0, #11101c44); opacity: var(--veil); pointer-events: none; filter: blur(8px); transition: opacity .7s; }
-.mirror-dial { width: 70px; height: 80px; border: 3px double #c1a46e; border-radius: 48%; background: #302734; color: #f1dbaa; }
-.mirror-dial span { display: block; font: 30px Georgia, serif; }
-.mirror-dial small { font: 10px var(--font-marcellus), Georgia, serif; }
-.mirror-relics { position: absolute; top: 54%; left: 50%; width: min(520px, 90%); transform: translateX(-50%); display: flex; gap: 18px; justify-content: center; pointer-events: auto; }
-.mirror-relics button { padding: 9px; min-height: 65px; border: 0; border-bottom: 1px solid #b79d69; background: #28202ab8; color: #e6d4ad; font: 16px var(--font-fell), Georgia, serif; }
-.mirror-relics small { display: block; padding-top: 6px; font-size: 12px; }
-.mirror-unseal { position: absolute; top: 67%; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: auto; }
-.mirror-missing { position: absolute; z-index: 4; top: 26%; left: 50%; transform: translateX(-50%); width: min(500px, 86%); text-align: center; pointer-events: auto; background: #14101de8; }
-.mirror-missing p { margin: 0; font-size: 16px; }
 .level-castillo .lantern-rest p { max-width: 570px; font-size: 17px; line-height: 1.4; }
 .level-torre .level-dialogue, .level-castillo .level-dialogue { pointer-events: none; }
 .level-torre .level-marginalia, .level-castillo .level-marginalia { pointer-events: auto; }
@@ -720,12 +690,6 @@ p { line-height: 1.65; }
   .endgame-verse > span { font-size: 15px; }
   .endgame-verse p { font-size: 16px; }
   .endgame-verse small { font-size: 10px; }
-  .tower-field { top: 32%; width: 90%; height: 30%; gap: 2px; padding: 4px; }
-  .tower-stone { font-size: 15px; }
-  .tower-controls { top: 65%; }
-  .tower-runes { top: 64%; }
-  .tower-runes button { width: 46px; height: 48px; }
-  .level-torre[data-stage='3'] .tower-controls { top: 71%; }
   .endgame-note { top: 73%; font-size: 12px; }
   .mirror-search, .mirror-capture { top: 33%; left: 5%; width: 90%; height: 31%; }
   .mirror-hidden-shard, .escaping-shard { width: 54px; height: 64px; }
@@ -734,11 +698,6 @@ p { line-height: 1.65; }
   .mirror-guides button:not(.paper-tag) { min-width: 40px; }
   .mirror-repair { top: 31%; height: 27%; }
   .mirror-piece-tray { top: 61%; left: 12%; width: 76%; }
-  .mirror-final-seal { top: 34%; padding: 12px; gap: 12px; }
-  .mirror-dial { width: 65px; height: 72px; }
-  .mirror-relics { top: 54%; gap: 8px; }
-  .mirror-unseal { top: 66%; }
-  .mirror-missing { top: 30%; }
   .level-castillo .lantern-rest { inset: 30% 6% 25%; }
   .level-castillo .lantern-rest p { font-size: 16px; }
 }
@@ -746,18 +705,10 @@ p { line-height: 1.65; }
   .endgame-verse { top: 20%; }
   .endgame-verse p { font-size: 14px; }
   .endgame-verse > span { display: none; }
-  .tower-field, .mirror-search, .mirror-capture { top: 32%; height: 28%; }
-  .tower-runes { top: 61%; }
-  .level-torre[data-stage='3'] .tower-controls { top: 70%; }
-  .tower-runes button { height: 43px; }
-  .tower-runes button svg { height: 24px; }
+  .mirror-search, .mirror-capture { top: 32%; height: 28%; }
   .mirror-piece-tray { top: 59%; min-height: 62px; }
   .mirror-piece-seat { height: 62px; }
   .mirror-loose-piece { width: 44px; height: 48px; }
-  .mirror-relics button { min-height: 52px; padding: 5px; font-size: 14px; }
-  .mirror-final-seal { top: 33%; padding: 6px; }
-  .mirror-dial { height: 60px; width: 60px; }
-  .mirror-unseal { top: 65%; }
   .level-torre .level-dialogue, .level-castillo .level-dialogue { bottom: 8%; }
   .level-torre .narrator-subtitle, .level-castillo .narrator-subtitle { font-size: 13px; min-height: 0; }
   .endgame-note { top: 73%; font-size: 11px; }
@@ -766,11 +717,7 @@ p { line-height: 1.65; }
   .endgame-verse { top: 36%; left: 3%; right: auto; width: 24%; }
   .endgame-verse p { font-size: 14px; }
   .endgame-verse > span { font-size: 13px; }
-  .tower-field { top: 17%; width: 39%; left: 50%; height: 54%; }
-  .tower-controls, .level-torre[data-stage='3'] .tower-controls { top: 77%; }
-  .tower-runes { left: 81%; top: 38%; gap: 4px; }
-  .tower-runes button { width: 36px; }
-  .endgame-note, .level-torre[data-stage='3'] .endgame-note, .mirror-workspace[data-phase='2'] .endgame-note { top: 85%; width: 40%; font-size: 11px; }
+  .endgame-note, .mirror-workspace[data-phase='2'] .endgame-note { top: 85%; width: 40%; font-size: 11px; }
   .mirror-search, .mirror-capture { left: 30%; width: 40%; top: 18%; height: 53%; }
   .mirror-hidden-shard, .escaping-shard { width: 43px; height: 51px; }
   .mirror-guides { top: 76%; width: 49%; }
@@ -778,12 +725,98 @@ p { line-height: 1.65; }
   .mirror-piece-tray { top: 70%; left: 31%; width: 38%; }
   .mirror-piece-seat { height: 55px; }
   .mirror-loose-piece { width: 40px; height: 45px; }
-  .mirror-final-seal { top: 21%; padding: 6px; }
-  .mirror-relics { top: 46%; width: 42%; }
-  .mirror-relics button { font-size: 14px; min-height: 55px; }
-  .mirror-unseal { top: 69%; }
-  .mirror-missing { top: 13%; width: 42%; font-size: 12px; }
   .level-castillo .lantern-rest { inset: 20% 29% 16%; }
   .level-castillo .lantern-rest p { font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .tower-stone, .mirror-hidden-shard .mirror-shard-art, .mirror-final-seal::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .mirror-hidden-shard .mirror-shard-art { transition: none; } }
+
+/* Opt-in flowing manuscript: messages reserve space before the playable board. */
+.level-chamber[data-layout='flow'] { display: flex; flex-direction: column; gap: 12px; padding: 65px clamp(16px, 5vw, 72px) 78px; overflow-y: auto; overscroll-behavior: contain; }
+.level-chamber[data-layout='flow'] > .level-inscription { position: relative; inset: auto; width: auto; max-width: none; padding-right: 65px; }
+.level-chamber[data-layout='flow'] > .level-inscription h1 { margin: 5px 0; }
+.level-chamber[data-layout='flow'] > .level-candles { top: 78px; right: clamp(16px, 5vw, 72px); }
+.level-chamber[data-layout='flow'] > .level-dialogue { position: relative; inset: auto; transform: none; width: 100%; text-align: left; flex: none; }
+.level-chamber[data-layout='flow'] .narrator-subtitle { min-height: 2.7em; font-size: 16px; pointer-events: none; }
+.level-chamber[data-layout='flow'] .level-hint { pointer-events: none; }
+.level-chamber[data-layout='flow'] .level-marginalia { justify-content: flex-start; flex-direction: row; margin-top: 0; }
+.level-chamber[data-layout='flow'] .level-marginalia details[open] { position: static; width: min(620px, 100%); }
+.level-chamber[data-layout='flow'] .level-body { position: relative; z-index: 8; flex: 1 0 auto; min-width: 0; }
+.level-pantano[data-layout='flow'] .onion-workspace { position: relative; inset: auto; display: grid; grid-template-columns: minmax(160px, 220px) minmax(0, 1fr); grid-template-areas: 'instruction instruction' 'notice notice' 'heart tray'; gap: 16px 28px; align-items: center; }
+.level-pantano[data-layout='flow'] .onion-instruction { grid-area: instruction; position: static; width: 100%; text-align: left; }
+.level-pantano[data-layout='flow'] .onion-instruction p { font-size: 18px; line-height: 1.3; }
+.level-pantano[data-layout='flow'] .onion-note { grid-area: notice; position: static; transform: none; width: 100%; min-height: 2.6em; padding: 4px 0; border-block: 1px solid #b8a57140; pointer-events: none; text-align: left; }
+.level-pantano[data-layout='flow'] .onion-heart { grid-area: heart; position: relative; inset: auto; transform: none; width: 100%; height: 210px; margin-bottom: 26px; }
+.level-pantano[data-layout='flow'] .onion-tray { grid-area: tray; position: relative; inset: auto; width: 100%; min-height: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 122px; gap: 20px 10px; padding: 12px 0; }
+.level-pantano[data-layout='flow'] .onion-piece-seat { width: 100%; height: 122px; grid-template-rows: 70px 44px; gap: 8px; }
+.level-pantano[data-layout='flow'] .onion-turn { position: relative; inset: auto; z-index: 6; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border: 1px solid #b2a077; background: #192a1bf5; touch-action: manipulation; }
+.level-pantano[data-layout='flow'] .onion-empty-place { align-self: start; margin-top: 8px; }
+.level-pantano[data-layout='flow'] .onion-tray .interactive-dust { pointer-events: none; }
+.cipher-debug-solution { display: block; margin: 8px 0 0; font: 11px/1.4 var(--font-marcellus), Georgia, serif; color: #dbc99b; }
+@media (max-width: 700px) {
+  .level-chamber[data-layout='flow'] { padding: 55px 16px 75px; gap: 8px; }
+  .level-chamber[data-layout='flow'] > .level-candles { top: 66px; right: 18px; }
+  .level-chamber[data-layout='flow'] .narrator-subtitle { font-size: 15px; }
+  .level-pantano[data-layout='flow'] .onion-workspace { grid-template-columns: 1fr; grid-template-areas: 'instruction' 'notice' 'heart' 'tray'; gap: 12px; }
+  .level-pantano[data-layout='flow'] .onion-instruction p { font-size: 16px; }
+  .level-pantano[data-layout='flow'] .onion-heart { justify-self: center; width: 150px; height: 110px; margin-bottom: 22px; }
+  .level-pantano[data-layout='flow'] .onion-placed-layer { transform: translate(-50%,-50%) scale(.6); }
+  .level-pantano[data-layout='flow'] .onion-tray { gap: 18px 4px; grid-auto-rows: 108px; }
+  .level-pantano[data-layout='flow'] .onion-piece-seat { height: 108px; grid-template-rows: 56px 44px; }
+  .level-pantano[data-layout='flow'] .onion-piece { width: min(var(--piece-size), 49px); height: min(var(--piece-size), 49px); }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .level-chamber[data-layout='flow'] { padding-top: 52px; }
+  .level-pantano[data-layout='flow'] .onion-heart { height: 150px; }
+  .level-pantano[data-layout='flow'] .onion-placed-layer { transform: translate(-50%,-50%) scale(.65); }
+}
+
+/* The dragon's forge is a reflection puzzle, with controls in document flow. */
+.fire-workspace { position: relative; z-index: 8; display: grid; gap: 16px; max-width: 1080px; margin: 0 auto; padding-bottom: 10px; color: #e4d0a6; }
+.fire-inscription h2 { font: 21px var(--font-uncial), Georgia, serif; margin: 0 0 8px; }
+.fire-inscription p { font: 18px/1.35 var(--font-fell), Georgia, serif; margin: 6px 0; }
+.fire-order { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.fire-order span { font: 12px var(--font-marcellus), Georgia, serif; opacity: .6; }
+.fire-order span[data-next='true'] { opacity: 1; color: #ffdb94; }
+.fire-order span[data-lit='true'] { opacity: 1; color: #b3cb98; }
+.fire-notice { margin: 0; min-height: 3em; padding: 6px 0; border-block: 1px solid #94745166; font: italic 16px/1.4 var(--font-fell), Georgia, serif; pointer-events: none; }
+.fire-arena { position: relative; width: 100%; aspect-ratio: 5 / 3; border: 2px solid #7e6550; border-radius: 18px 23px 15px 21px; background: #100e14; box-shadow: 0 0 32px #f18d3220; isolation: isolate; }
+.fire-tableau { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.fire-tableau text { font: 22px var(--font-marcellus), Georgia, serif; fill: #ead7ad; }
+.fire-brazier text { font-size: 31px; }
+.fire-brazier .brazier-flame { opacity: .12; }
+.fire-brazier[data-lit='true'] .brazier-flame { opacity: 1; filter: drop-shadow(0 0 12px #ff9b3c); }
+.fire-shield-art[data-hot='true'] path { stroke: #ff975b; filter: drop-shadow(0 0 8px #f77031); }
+.fire-preview { fill: none; stroke: #dfbe7b66; stroke-width: 3; stroke-dasharray: 6 8; }
+.fire-burst { fill: none; pointer-events: none; }
+.fire-beam { stroke-linecap: round; animation: fire-breathe .9s ease-out both; }
+.fire-arena .interactive-dust { pointer-events: none; z-index: 2; border-radius: inherit; }
+.fire-shield-handle { position: absolute; z-index: 3; width: max(44px, 10%); height: max(44px, 17%); padding: 0; border: 1px dashed #ddc69b44; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); touch-action: none; cursor: grab; }
+.fire-shield-handle:active { cursor: grabbing; }
+.fire-shield-handle:focus-visible { outline: 2px solid #ffe3a5; outline-offset: 2px; }
+.fire-shield-handle:disabled { cursor: wait; opacity: .5; }
+.fire-adjustments { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; }
+.fire-adjustments fieldset { min-width: 0; margin: 0; padding: 9px; border: 0; border-block: 1px solid #a3855266; }
+.fire-adjustments legend { padding: 0 7px; font: 13px var(--font-marcellus), Georgia, serif; }
+.fire-adjustments fieldset > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fire-adjustments button { width: 44px; height: 44px; border: 1px solid #aa8b58; border-radius: 50%; background: #211d22; color: #edd4a2; font-size: 27px; touch-action: manipulation; }
+.fire-adjustments output { min-width: 56px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.fire-adjustments input { display: block; width: 100%; height: 44px; margin: 4px 0 0; accent-color: #c89f5f; touch-action: pan-y; }
+.fire-call { justify-self: center; min-height: 48px; }
+.fire-release { text-align: center; color: #f8dea2; font: 20px var(--font-fell), Georgia, serif; }
+.fire-prison { filter: drop-shadow(0 0 8px #c5d8ce66); }
+.fire-chains { transform-box: fill-box; transform-origin: center; transition: transform .9s ease-in, opacity .9s; }
+.fire-arena[data-released='true'] .fire-chains { transform: translateY(70px) rotate(35deg); opacity: 0; }
+@keyframes fire-breathe { from { opacity: 0; stroke-width: 2px; } 25% { opacity: 1; stroke-width: 9px; } to { opacity: .8; stroke-width: 6px; } }
+@media (max-width: 700px) {
+  .fire-workspace { gap: 12px; }
+  .fire-inscription h2 { font-size: 18px; }
+  .fire-inscription p { font-size: 16px; }
+  .fire-notice { font-size: 14px; }
+  .fire-adjustments { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .fire-adjustments fieldset { padding: 5px; }
+  .fire-adjustments legend { font-size: 11px; }
+  .fire-adjustments output { min-width: 34px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .fire-beam { animation: none; } .fire-chains { transition: none; } }
+.level-chamber[data-layout='flow'] { scroll-padding-block: 60px 90px; }
+.level-pantano[data-layout='flow'] .onion-tray { touch-action: pan-y; }

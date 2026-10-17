@@ -14,8 +14,8 @@ export const levels = [
   { id: "bosque", title: "El bosque de los caminos falsos", world: "pantano", ready: true, phases: 3, attempts: 3, reward: "Marca del Bosque", phaseLabel: "Tramo", hotspot: { left: 27, top: 33, width: 18, height: 27 } },
   { id: "guardias", title: "Los guardias de Duloc", world: "duloc", ready: true, phases: 3, attempts: 3, reward: "Sello de Duloc", phaseLabel: "Sector", hotspot: { left: 46, top: 57, width: 18, height: 28 } },
   { id: "duloc", title: "El código del pergamino real", world: "duloc", ready: true, phases: 3, attempts: 3, clueId: "pergamino-real", reward: "Pergamino real", phaseLabel: "Fase", hotspot: { left: 46, top: 25, width: 18, height: 27 } },
-  { id: "torre", title: "La torre del dragón", world: "castillo", ready: true, phases: 3, attempts: 3, reward: "Fragmentos del espejo", phaseLabel: "Sector", hotspot: { left: 67, top: 39, width: 17, height: 29 } },
-  { id: "castillo", title: "El espejo mágico", world: "castillo", ready: true, phases: 4, attempts: 3, clueId: "fragmento-espejo-magico", reward: "Espejo mágico", phaseLabel: "Fase", hotspot: { left: 81, top: 7, width: 17, height: 28 } },
+  { id: "torre", title: "La torre del dragón", world: "castillo", ready: true, phases: 3, attempts: 3, reward: "Fragmentos del espejo", phaseLabel: "Fase", hotspot: { left: 67, top: 39, width: 17, height: 29 } },
+  { id: "castillo", title: "El espejo mágico", world: "castillo", ready: true, phases: 3, attempts: 3, clueId: "fragmento-espejo-magico", reward: "Fragmentos del espejo", phaseLabel: "Fase", hotspot: { left: 81, top: 7, width: 17, height: 28 } },
 ].map((level, index) => ({ ...level, number: index + 1, regionLabel: { pantano: "El pantano", duloc: "Duloc", castillo: "Castillo del Dragón" }[level.world], href: `/archivo/${level.id}`, targetSeconds: [120, 240] }));
 
 export const levelById = (id) => levels.find((level) => level.id === id);

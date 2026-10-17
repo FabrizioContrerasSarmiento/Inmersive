@@ -28,11 +28,14 @@ test('test completions and checkpoints can be out of order without changing line
   assert.equal(checkpointDebugProgress(trial, 'castillo', 2), trial);
   trial = checkpointDebugProgress(trial, 'castillo', 1);
   assert.equal(trial.checkpoints.castillo, 1);
-  assert.equal(completeDebugProgress(trial, 'castillo'), trial);
-  trial = completeDebugProgress(trial, 'castillo', ['pantano', 'duloc']);
+  trial = completeDebugProgress(trial, 'castillo');
   assert.deepEqual(trial.completedLevels, ['castillo']);
   assert.deepEqual(trial.checkpoints, {});
   assert.deepEqual(saved.completedLevels, []);
   assert.deepEqual(normalizeDebugProgress(trial), trial);
   assert.deepEqual(normalizeDebugProgress({ completedLevels: ['inventado'], checkpoints: { torre: 99 } }), emptyDebugProgress());
+});
+
+test('debug saves at the removed seal resume at the final playable phase', () => {
+  assert.deepEqual(normalizeDebugProgress({ completedLevels: [], checkpoints: { castillo: 3 } }).checkpoints, { castillo: 2 });
 });
