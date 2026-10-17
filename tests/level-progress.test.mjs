@@ -27,7 +27,7 @@ test('only the current level opens, in sequence through the onion and forest', (
  assert.equal(isLevelAvailable('guardias', second.completedLevels), false);
  const third = completeProgress(second, 'bosque');
  assert.deepEqual(third.completedLevels, ['luciernagas', 'pantano', 'bosque']);
- assert.equal(isLevelAvailable('guardias', third.completedLevels), false);
+ assert.equal(isLevelAvailable('guardias', third.completedLevels), true);
 });
 
 test('onion and forest checkpoints persist only for their active level', () => {

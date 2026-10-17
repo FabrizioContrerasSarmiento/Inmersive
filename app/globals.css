@@ -542,3 +542,248 @@ p { line-height: 1.65; }
   .lantern-rest h2, .level-completion h2 { font-size: 20px; }
   .lantern-rest p, .level-completion p { font-size: 14px; }
 }
+
+/* Duloc: patrolling torchlight carved into a stone floor. */
+.guard-veil, .cipher-veil { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, #251c1388, #080b08dc 79%); }
+.guard-workspace, .cipher-workspace { position: absolute; z-index: 8; inset: 0; pointer-events: none; }
+.guard-verse, .cipher-verse { position: absolute; top: 11%; right: 8%; width: min(390px, 36%); color: #ead9ae; text-align: center; text-shadow: 0 2px 8px #000; }
+.guard-verse > span, .cipher-verse > span { font: italic 17px var(--font-fell), Georgia, serif; }
+.guard-verse p, .cipher-verse p { margin: 5px 0; font: clamp(17px, 1.8vw, 22px)/1.2 var(--font-fell), Georgia, serif; }
+.guard-verse small, .cipher-verse small { color: #cabb8e; font: 12px var(--font-marcellus), Georgia, serif; }
+.guard-field { position: absolute; inset: 29% 26% 37%; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(5, 1fr); gap: 2px; padding: 7px; border: 2px solid #a78f5d80; border-radius: 8px; background: repeating-linear-gradient(92deg, #322f26, #24291f 13%, #1a211b 14%); box-shadow: 0 0 35px #050a08, inset 0 0 35px #080a06; pointer-events: auto; outline: none; }
+.guard-field:focus-visible { outline: 2px solid #ead393; outline-offset: 4px; }
+.guard-tile { position: relative; min-width: 0; min-height: 0; padding: 0; border: 1px solid #a58c5b39; border-radius: 3px; background: linear-gradient(135deg, #4242378a, #292a20a8); color: #d6c999; font: clamp(16px, 2.3vw, 26px) var(--font-uncial), Georgia, serif; transition: background .35s, box-shadow .35s; }
+.guard-tile[data-lit='true'] { background: radial-gradient(ellipse at 40% 30%, #e6a85288, #6a512caa 80%); box-shadow: inset 0 0 17px #e5a24868; }
+.guard-tile[data-here='true'] { color: #fff1b5; text-shadow: 0 0 12px #fff0a4; box-shadow: inset 0 0 15px #eee4a36a; }
+.guard-tile[data-hide='true'] { color: #b5c599; }
+.guard-tile[data-noise='true'] { color: #d4a976; }
+.guard-tile[data-guard='true'] { color: #ffca78; text-shadow: 0 0 12px #f0ad53; }
+.guard-tile[data-wall='true'] { color: #756b56; background: repeating-linear-gradient(45deg,#454439 0 5px,#32352e 5px 10px); }
+.guard-tile[data-exit='true'] { color: #f1db9a; }
+.guard-tile:disabled { cursor: default; }
+.guard-tile:not(:disabled):hover, .guard-tile:not(:disabled):focus-visible { outline: 2px solid #f0dfaa; outline-offset: -3px; }
+.guard-facing { position: absolute; right: 7%; bottom: 4%; font: 14px Georgia, serif; color: #fbe6b0; }
+.guard-alert, .guard-danger { position: absolute; z-index: 3; top: -31px; right: 0; color: #ffcf93; font: 14px var(--font-marcellus), Georgia, serif; text-shadow: 0 0 12px #d87433; }
+.guard-danger { left: 0; right: auto; color: #ffe2b9; }
+.guard-controls { position: absolute; z-index: 9; left: 50%; bottom: 26%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
+.guard-controls button { min-width: 44px; min-height: 44px; border: 1px solid #ac965b; border-radius: 46% 43% 47% 42%; background: #2b2b22e8; color: #ead8ac; font: 25px var(--font-fell), Georgia, serif; }
+.guard-note, .cipher-note { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); width: min(520px, 82%); margin: 0; text-align: center; color: #ebd6a5; text-shadow: 0 2px 8px #000; font: italic 14px var(--font-fell), Georgia, serif; }
+
+/* The royal cipher is written on the same parchment, not on a separate UI card. */
+.cipher-symbol-chamber, .cipher-decree, .cipher-phrase { position: absolute; left: 21%; width: 58%; color: #ebd8a8; pointer-events: auto; text-align: center; }
+.cipher-symbol-chamber { top: 30%; min-height: 39%; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 7px; border-top: 1px solid #ae995e8c; border-bottom: 1px solid #ae995e8c; background: radial-gradient(ellipse, #70573375, #302d20c7 70%, transparent); }
+.cipher-glyph { font: clamp(54px, 7vw, 84px) Georgia, serif; color: #f2d99c; text-shadow: 0 0 25px #ddb765; }
+.cipher-symbol-chamber p { max-width: 450px; margin: 0 12px; font: italic clamp(17px, 1.8vw, 22px) var(--font-fell), Georgia, serif; }
+.cipher-symbol-chamber small { font: 12px var(--font-marcellus), Georgia, serif; color: #c9b786; }
+.cipher-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.cipher-choices button, .cipher-slot, .cipher-phrase-slots button { min-height: 44px; border: 1px solid #bd9f63a1; background: #382d1ee6; color: #ebd6a1; font: 13px var(--font-marcellus), Georgia, serif; }
+.cipher-choices button { padding: 8px 11px; }
+.cipher-choices button:hover, .cipher-choices button:focus-visible, .cipher-slot:hover, .cipher-slot:focus-visible, .cipher-phrase-slots button:focus-visible { outline: 2px solid #f0d99d; outline-offset: 2px; }
+.cipher-decree { top: 31%; height: 23%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; border-top: 2px double #bb9e64; border-bottom: 2px double #bb9e64; background: linear-gradient(90deg,#332819a8,#8b744b94 50%,#332819b8); }
+.cipher-slot { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; padding: 4px; background: #493b25bb; }
+.cipher-slot > span, .cipher-phrase-slots span { font: 33px Georgia, serif; }
+.cipher-slot small, .cipher-phrase-slots small { font: 11px/1.15 var(--font-fell), Georgia, serif; }
+.cipher-slot[data-filled='true'] { background: #63502e; color: #f6e1a6; }
+.cipher-seal-tray, .cipher-phrase-tray { position: absolute; left: 27%; width: 46%; top: 57%; min-height: 14%; display: grid; grid-template-columns: repeat(6, 1fr); place-items: center; gap: 4px; border-top: 1px solid #aa8f5f80; border-bottom: 1px solid #aa8f5f80; background: #302a20a6; pointer-events: auto; touch-action: none; }
+.cipher-seal-seat { position: relative; display: grid; place-items: center; min-width: 46px; min-height: 58px; }
+.cipher-seal { z-index: 2; width: 46px; height: 46px; padding: 0; border: 2px double #d8b873; border-radius: 50%; background: radial-gradient(circle, #7b5c36, #322717); color: #f1d89f; box-shadow: inset 0 0 10px #100d0a, 0 4px 9px #0009; font: 26px Georgia, serif; transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)); touch-action: none; }
+.cipher-seal[data-selected='true'] { box-shadow: 0 0 19px #ebc16c, inset 0 0 7px #180f08; }
+.cipher-seal > span { position: relative; display: grid; place-items: center; width: 100%; height: 100%; transform: rotate(var(--seal-turn)); }
+.cipher-seal i { position: absolute; top: 1px; width: 5px; height: 8px; border-radius: 2px; background: #fff0bd; }
+.cipher-turn { position: absolute; z-index: 3; right: -7px; bottom: -3px; min-width: 30px; min-height: 30px; padding: 0; border: 1px solid #c1a36d; border-radius: 50%; background: #423522; color: #efdcaa; font-size: 20px; }
+.cipher-note { top: 74%; }
+.cipher-phrase { top: 31%; height: 21%; padding: 7px; border-top: 2px double #c1a76e; border-bottom: 2px double #c1a76e; background: linear-gradient(90deg,#332819a8,#8b744b94 50%,#332819b8); }
+.cipher-phrase > p { margin: 0 0 5px; font: italic clamp(15px, 1.8vw, 20px) var(--font-fell), Georgia, serif; }
+.cipher-phrase-slots { display: flex; justify-content: center; gap: 9px; }
+.cipher-phrase-slots button { display: flex; align-items: center; justify-content: center; flex-direction: column; min-width: 75px; padding: 2px; }
+.cipher-phrase-tray { top: 55%; }
+.cipher-submit { position: absolute; top: 74%; left: 50%; transform: translateX(-50%); pointer-events: auto; }
+.cipher-submit + .cipher-note { top: 83%; }
+@media (max-width: 700px) {
+  .guard-verse, .cipher-verse { top: 18%; left: 7%; right: auto; width: 86%; }
+  .guard-verse p, .cipher-verse p { font-size: 16px; }
+  .guard-field { inset: 34% 5% 35%; gap: 1px; padding: 4px; }
+  .guard-tile { font-size: 19px; }
+  .guard-controls { bottom: 27%; }
+  .guard-note, .cipher-note { top: 29%; width: 90%; font-size: 12px; }
+  .cipher-symbol-chamber, .cipher-decree, .cipher-phrase { left: 5%; width: 90%; }
+  .cipher-symbol-chamber { top: 34%; min-height: 34%; }
+  .cipher-glyph { font-size: 48px; }
+  .cipher-symbol-chamber p { font-size: 17px; }
+  .cipher-decree { top: 34%; height: 19%; gap: 3px; padding: 4px; }
+  .cipher-slot > span, .cipher-phrase-slots span { font-size: 26px; }
+  .cipher-slot small { font-size: 9px; }
+  .cipher-seal-tray, .cipher-phrase-tray { left: 5%; width: 90%; top: 57%; }
+  .cipher-seal-seat { min-width: 0; }
+  .cipher-seal { width: 42px; height: 42px; font-size: 23px; }
+  .cipher-turn { right: -3px; }
+  .cipher-phrase { top: 33%; height: 21%; }
+  .cipher-phrase > p { font-size: 15px; }
+  .cipher-phrase-tray { top: 57%; }
+  .cipher-submit { top: 74%; }
+  .cipher-submit + .cipher-note { top: 83%; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .guard-verse, .cipher-verse { top: 18%; right: 3%; left: auto; width: 23%; }
+  .guard-verse p, .cipher-verse p { font-size: 14px; }
+  .guard-field { inset: 18% 30% 21%; }
+  .guard-controls { bottom: 8%; left: 49%; }
+  .guard-note, .cipher-note { left: 79%; top: 67%; width: 21%; }
+  .cipher-symbol-chamber, .cipher-decree, .cipher-phrase { left: 30%; width: 45%; }
+  .cipher-symbol-chamber { top: 21%; min-height: 52%; }
+  .cipher-glyph { font-size: 44px; }
+  .cipher-symbol-chamber p { font-size: 14px; }
+  .cipher-decree { top: 20%; height: 35%; }
+  .cipher-seal-tray, .cipher-phrase-tray { top: 58%; left: 32%; width: 41%; }
+  .cipher-phrase { top: 20%; height: 36%; }
+  .cipher-submit { top: 75%; }
+}
+@media (prefers-reduced-motion: reduce) { .guard-tile { transition: none; } }
+/* Focused seals must not pan the full-screen chapter like a scroll container. */
+.state-chapter { overflow: clip; }
+
+/* Last leaves: the dragon's stair and the fractured mirror. */
+.tower-veil, .mirror-veil { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, #0b0712b0, #07070cde 85%); }
+.tower-workspace, .mirror-workspace { position: absolute; z-index: 8; inset: 0; pointer-events: none; }
+.endgame-verse { position: absolute; top: 10%; right: 8%; width: min(430px, 38%); color: #e2cba4; text-align: center; text-shadow: 0 2px 7px #000; }
+.endgame-verse > span { font: italic 17px var(--font-fell), Georgia, serif; }
+.endgame-verse p { font: clamp(17px, 1.7vw, 22px)/1.25 var(--font-fell), Georgia, serif; margin: 6px 0; }
+.endgame-verse small { font: 11px var(--font-marcellus), Georgia, serif; color: #c9b58e; }
+.endgame-note { position: absolute; top: 73%; left: 50%; transform: translateX(-50%); width: min(580px, 90%); margin: 0; text-align: center; font: italic 14px/1.25 var(--font-fell), Georgia, serif; color: #ead2a3; text-shadow: 0 2px 6px #000; }
+.tower-field { position: absolute; top: 26%; left: 50%; transform: translateX(-50%); width: min(560px, 54%); height: 35%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 3px; padding: 7px; border: 2px solid #71534b; border-radius: 8px 13px 7px 11px; background: #0b080c; box-shadow: inset 0 0 35px #000, 0 0 42px #080509; pointer-events: auto; touch-action: none; }
+.tower-field:focus-visible { outline: 1px solid #edcc92; outline-offset: 4px; }
+.tower-stone { padding: 0; border: 1px solid #8c6d5d44; border-radius: 3px 5px 4px 2px; background: #201920; color: #706068; font: 17px var(--font-fell), Georgia, serif; transition: background .6s, color .6s, box-shadow .6s; }
+.tower-stone:disabled { opacity: 1; }
+.tower-stone[data-obstacle='true'] { background: repeating-linear-gradient(20deg, #262027 0 6px, #171218 6px 8px); }
+.tower-stone[data-burned='true'] { color: #a66442; background: radial-gradient(#4b261b55, #160c10); }
+.tower-stone[data-safe='true'][data-lit='true'] { color: #fff1bc; background: #835129; box-shadow: inset 0 0 20px #ffb45977, 0 0 13px #f89b4544; }
+.tower-stone[data-visited='true'] { border-color: #bda77780; color: #b2ad91; }
+.tower-stone[data-current='true'] { color: #f9dda6; background: #705437; text-shadow: 0 0 13px #ffd8a0; }
+.tower-workspace[data-mode='warning'] .tower-field { border-color: #dc8c57; box-shadow: 0 0 25px #b9592e3d; }
+.tower-workspace[data-mode='fire'] .tower-field { box-shadow: 0 0 45px #ea7a3d5a; }
+.tower-controls, .tower-runes, .mirror-guides { position: absolute; top: 65%; left: 50%; transform: translateX(-50%); display: flex; justify-content: center; gap: 9px; pointer-events: auto; }
+.tower-controls button, .mirror-guides button:not(.paper-tag) { min-width: 44px; min-height: 44px; padding: 4px; border: 1px solid #b59e74; border-radius: 44% 48% 43% 46%; background: #2c222bd9; color: #ecd5ad; font-size: 22px; }
+.tower-runes { top: 63%; }
+.tower-runes button { position: relative; width: 52px; height: 52px; padding: 4px; background: #29202bd9; border: 1px solid #aa825d; border-radius: 5px; color: #d6b383; }
+.tower-runes button svg { width: 30px; height: 30px; }
+.tower-runes button span { display: block; font-size: 9px; }
+.tower-runes button[data-glowing='true'] { opacity: 1; background: #a56c39; color: #fff1b9; box-shadow: 0 0 20px #ffc17777; }
+.tower-runes p { position: absolute; bottom: 100%; width: 280px; margin: 4px 0; text-align: center; font-size: 13px; }
+.level-torre[data-stage='3'] .tower-controls { top: 72%; }
+.level-torre[data-stage='3'] .endgame-note { top: 78%; }
+
+.mirror-search, .mirror-capture { position: absolute; top: 29%; left: 23%; width: 54%; height: 37%; pointer-events: auto; touch-action: none; border-top: 1px solid #b7a68a55; border-bottom: 1px solid #b7a68a55; background: radial-gradient(ellipse, #25253577, #0b0913b5 77%); }
+.mirror-hidden-shard, .escaping-shard { position: absolute; width: 64px; height: 82px; transform: translate(-50%, -50%); padding: 4px; border: 0; background: transparent; color: #c1d2d6; touch-action: none; }
+.mirror-shard-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.mirror-shard-glass { fill: #66818a88; stroke: #e1d5b1; stroke-width: 2; stroke-linejoin: round; }
+.mirror-shard-art text { fill: #f2e4bb; font: 24px Georgia, serif; }
+.mirror-false-crack { fill: none; stroke: #100a17; stroke-width: 6; stroke-linecap: round; }
+.mirror-hidden-shard .mirror-shard-art { opacity: .07; filter: blur(3px); transition: opacity .6s, filter .6s; }
+.mirror-hidden-shard[data-revealed='true'] .mirror-shard-art { opacity: 1; filter: drop-shadow(0 0 9px #c5d6d944); }
+.mirror-hidden-shard span { font: 11px var(--font-marcellus), Georgia, serif; }
+.mirror-hidden-shard[data-found='true'] { opacity: .2; }
+.mirror-catch-circle { position: absolute; left: 37%; top: 37%; width: 26%; height: 26%; border: 3px double #e1bd78; border-radius: 50%; display: grid; place-items: center; color: #eed599; font-size: 28px; box-shadow: 0 0 30px #dfb96944, inset 0 0 20px #d2b07533; pointer-events: none; }
+.escaping-shard { z-index: 2; width: 58px; height: 68px; }
+.escaping-shard[data-held='true'] { filter: drop-shadow(0 0 12px #e5c989); z-index: 3; outline: 1px solid #e8ce8a; outline-offset: 3px; }
+.mirror-guides { top: 68%; gap: 6px; width: 96%; }
+.mirror-guides .paper-tag { padding: 7px 10px; font-size: 12px; }
+.mirror-workspace[data-phase='2'] .endgame-note { top: 76%; }
+.mirror-repair { position: absolute; top: 27%; left: 50%; transform: translateX(-50%); height: 31%; aspect-ratio: 5 / 6; pointer-events: auto; border: 6px double #a88c58; border-radius: 50%; background: #0a0d18c2; box-shadow: 0 0 24px #ab96652e, inset 0 0 35px #000; }
+.mirror-repair-glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mirror-repair-glass path { fill: #79909d12; stroke: #b8b2a77a; stroke-width: 2; }
+.mirror-repair-glass path[data-placed='true'] { fill: #90afb9b3; stroke: #e9dba6; filter: drop-shadow(0 0 4px #c9e3ed); }
+.mirror-socket { position: absolute; transform: translate(-50%,-50%); width: 40%; height: 40%; min-height: 44px; border: 0; border-radius: 45%; background: transparent; color: #d9cdae; font: 22px Georgia, serif; }
+.mirror-socket[data-filled='true'] { color: #fff4cb; opacity: 1; }
+.mirror-piece-tray { position: absolute; top: 61%; left: 32%; width: 36%; display: flex; justify-content: space-around; gap: 8px; min-height: 82px; border-top: 1px solid #a8936866; border-bottom: 1px solid #a8936866; pointer-events: auto; }
+.mirror-piece-seat { position: relative; width: 62px; height: 78px; }
+.mirror-loose-piece { position: relative; z-index: 2; width: 54px; height: 63px; padding: 4px; border: 0; background: transparent; transform: translate(var(--drag-x, 0px),var(--drag-y, 0px)); touch-action: none; }
+.mirror-loose-piece .mirror-shard-art { transform: rotate(var(--piece-turn)); }
+.mirror-loose-piece[data-dragging='true'] { z-index: 6; }
+.mirror-loose-piece[data-selected='true'] { filter: drop-shadow(0 0 9px #d9c17c); }
+.mirror-turn { position: absolute; z-index: 3; bottom: 0; right: -5px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #b19a6b; background: #28212d; color: #ebd4a4; font-size: 22px; }
+.mirror-final-seal { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; padding: 16px; border-top: 2px double #ac9360; border-bottom: 2px double #ac9360; background: radial-gradient(ellipse, #655d4755, #14101ddd); pointer-events: auto; }
+.mirror-final-seal::after { content: ''; position: absolute; inset: -8px; background: radial-gradient(ellipse, #11101cf0, #11101c44); opacity: var(--veil); pointer-events: none; filter: blur(8px); transition: opacity .7s; }
+.mirror-dial { width: 70px; height: 80px; border: 3px double #c1a46e; border-radius: 48%; background: #302734; color: #f1dbaa; }
+.mirror-dial span { display: block; font: 30px Georgia, serif; }
+.mirror-dial small { font: 10px var(--font-marcellus), Georgia, serif; }
+.mirror-relics { position: absolute; top: 54%; left: 50%; width: min(520px, 90%); transform: translateX(-50%); display: flex; gap: 18px; justify-content: center; pointer-events: auto; }
+.mirror-relics button { padding: 9px; min-height: 65px; border: 0; border-bottom: 1px solid #b79d69; background: #28202ab8; color: #e6d4ad; font: 16px var(--font-fell), Georgia, serif; }
+.mirror-relics small { display: block; padding-top: 6px; font-size: 12px; }
+.mirror-unseal { position: absolute; top: 67%; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: auto; }
+.mirror-missing { position: absolute; z-index: 4; top: 26%; left: 50%; transform: translateX(-50%); width: min(500px, 86%); text-align: center; pointer-events: auto; background: #14101de8; }
+.mirror-missing p { margin: 0; font-size: 16px; }
+.level-castillo .lantern-rest p { max-width: 570px; font-size: 17px; line-height: 1.4; }
+.level-torre .level-dialogue, .level-castillo .level-dialogue { pointer-events: none; }
+.level-torre .level-marginalia, .level-castillo .level-marginalia { pointer-events: auto; }
+@media (max-width: 700px) {
+  .endgame-verse { top: 19%; left: 6%; right: auto; width: 88%; }
+  .endgame-verse > span { font-size: 15px; }
+  .endgame-verse p { font-size: 16px; }
+  .endgame-verse small { font-size: 10px; }
+  .tower-field { top: 32%; width: 90%; height: 30%; gap: 2px; padding: 4px; }
+  .tower-stone { font-size: 15px; }
+  .tower-controls { top: 65%; }
+  .tower-runes { top: 64%; }
+  .tower-runes button { width: 46px; height: 48px; }
+  .level-torre[data-stage='3'] .tower-controls { top: 71%; }
+  .endgame-note { top: 73%; font-size: 12px; }
+  .mirror-search, .mirror-capture { top: 33%; left: 5%; width: 90%; height: 31%; }
+  .mirror-hidden-shard, .escaping-shard { width: 54px; height: 64px; }
+  .mirror-guides { top: 66%; }
+  .mirror-workspace[data-phase='2'] .endgame-note { top: 73%; }
+  .mirror-guides button:not(.paper-tag) { min-width: 40px; }
+  .mirror-repair { top: 31%; height: 27%; }
+  .mirror-piece-tray { top: 61%; left: 12%; width: 76%; }
+  .mirror-final-seal { top: 34%; padding: 12px; gap: 12px; }
+  .mirror-dial { width: 65px; height: 72px; }
+  .mirror-relics { top: 54%; gap: 8px; }
+  .mirror-unseal { top: 66%; }
+  .mirror-missing { top: 30%; }
+  .level-castillo .lantern-rest { inset: 30% 6% 25%; }
+  .level-castillo .lantern-rest p { font-size: 16px; }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  .endgame-verse { top: 20%; }
+  .endgame-verse p { font-size: 14px; }
+  .endgame-verse > span { display: none; }
+  .tower-field, .mirror-search, .mirror-capture { top: 32%; height: 28%; }
+  .tower-runes { top: 61%; }
+  .level-torre[data-stage='3'] .tower-controls { top: 70%; }
+  .tower-runes button { height: 43px; }
+  .tower-runes button svg { height: 24px; }
+  .mirror-piece-tray { top: 59%; min-height: 62px; }
+  .mirror-piece-seat { height: 62px; }
+  .mirror-loose-piece { width: 44px; height: 48px; }
+  .mirror-relics button { min-height: 52px; padding: 5px; font-size: 14px; }
+  .mirror-final-seal { top: 33%; padding: 6px; }
+  .mirror-dial { height: 60px; width: 60px; }
+  .mirror-unseal { top: 65%; }
+  .level-torre .level-dialogue, .level-castillo .level-dialogue { bottom: 8%; }
+  .level-torre .narrator-subtitle, .level-castillo .narrator-subtitle { font-size: 13px; min-height: 0; }
+  .endgame-note { top: 73%; font-size: 11px; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .endgame-verse { top: 36%; left: 3%; right: auto; width: 24%; }
+  .endgame-verse p { font-size: 14px; }
+  .endgame-verse > span { font-size: 13px; }
+  .tower-field { top: 17%; width: 39%; left: 50%; height: 54%; }
+  .tower-controls, .level-torre[data-stage='3'] .tower-controls { top: 77%; }
+  .tower-runes { left: 81%; top: 38%; gap: 4px; }
+  .tower-runes button { width: 36px; }
+  .endgame-note, .level-torre[data-stage='3'] .endgame-note, .mirror-workspace[data-phase='2'] .endgame-note { top: 85%; width: 40%; font-size: 11px; }
+  .mirror-search, .mirror-capture { left: 30%; width: 40%; top: 18%; height: 53%; }
+  .mirror-hidden-shard, .escaping-shard { width: 43px; height: 51px; }
+  .mirror-guides { top: 76%; width: 49%; }
+  .mirror-repair { top: 18%; height: 48%; }
+  .mirror-piece-tray { top: 70%; left: 31%; width: 38%; }
+  .mirror-piece-seat { height: 55px; }
+  .mirror-loose-piece { width: 40px; height: 45px; }
+  .mirror-final-seal { top: 21%; padding: 6px; }
+  .mirror-relics { top: 46%; width: 42%; }
+  .mirror-relics button { font-size: 14px; min-height: 55px; }
+  .mirror-unseal { top: 69%; }
+  .mirror-missing { top: 13%; width: 42%; font-size: 12px; }
+  .level-castillo .lantern-rest { inset: 20% 29% 16%; }
+  .level-castillo .lantern-rest p { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .tower-stone, .mirror-hidden-shard .mirror-shard-art, .mirror-final-seal::after { transition: none; } }

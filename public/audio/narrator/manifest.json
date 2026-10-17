@@ -74,88 +74,88 @@
     },
     "guardias": {
       "intro": {
-        "text": "Quietecito. Esos guardias oyen una mosca y le piden documentos.",
+        "text": "Tres patios, tres ritmos. Mirá dónde caen las antorchas antes de salir de la sombra.",
         "src": null,
         "plannedSrc": "/audio/narrator/guardias-intro.ogg"
       },
       "error": {
-        "text": "Te vieron. Admito que esconderse no es una tradición de ogros.",
+        "text": "Te vieron. Volvé a la última puerta segura y esperá el próximo giro.",
         "src": null,
         "plannedSrc": "/audio/narrator/guardias-error.ogg"
       },
       "hint": {
-        "text": "Cuando la antorcha mira lejos, tus pies pueden contar su parte.",
+        "text": "La hoja tallada oculta tus pasos. Un círculo en la piedra hace demasiado ruido.",
         "src": null,
         "plannedSrc": "/audio/narrator/guardias-hint.ogg"
       },
       "complete": {
-        "text": "Pasaste sin invitación. Mi clase favorita de ceremonia.",
+        "text": "Cruzaste los tres patios. El Sello de Duloc ya puede volver al libro.",
         "src": null,
         "plannedSrc": "/audio/narrator/guardias-complete.ogg"
       }
     },
     "duloc": {
       "intro": {
-        "text": "Un decreto en pedazos. Así ya parece más razonable.",
+        "text": "La tinta guarda la runa, las capas, el camino y la corona. Leé lo que viviste.",
         "src": null,
         "plannedSrc": "/audio/narrator/duloc-intro.ogg"
       },
       "error": {
-        "text": "Ese sello no encaja. La burocracia tiene dientes pequeños.",
+        "text": "La cera rechaza ese signo. Revisá la historia y el rumbo de la muesca.",
         "src": null,
         "plannedSrc": "/audio/narrator/duloc-error.ogg"
       },
       "hint": {
-        "text": "Las marcas del pantano y los blasones comparten una historia.",
+        "text": "Primero los recuerdos, después el sendero; las torres esperan al final.",
         "src": null,
         "plannedSrc": "/audio/narrator/duloc-hint.ogg"
       },
       "complete": {
-        "text": "El pergamino es tuyo. Procurá no usarlo para envolver la cebolla.",
+        "text": "Descifraste el decreto. El Pergamino real recuperó su lugar en el cuento.",
         "src": null,
         "plannedSrc": "/audio/narrator/duloc-complete.ogg"
       }
     },
     "torre": {
       "intro": {
-        "text": "El dragón duerme. Si roncara más bajo, esto sería casi agradable.",
+        "text": "El fuego recuerda la escalera. Mirá sus pasos y quedate quieto cuando el dragón vuelva a respirar.",
         "src": null,
         "plannedSrc": "/audio/narrator/torre-intro.ogg"
       },
       "error": {
-        "text": "Demasiado cerca del fuego. La receta no incluía humanos asados.",
+        "text": "Ese paso no estaba en la luz. Volvés al último rellano; los sectores anteriores siguen a salvo.",
         "src": null,
         "plannedSrc": "/audio/narrator/torre-error.ogg"
       },
       "hint": {
-        "text": "Cada llamarada revela un refugio. Mirá antes de dar el paso.",
+        "text": "El dragón avisa antes de soplar. Esperá inmóvil y mirá la siguiente piedra.",
         "src": null,
         "plannedSrc": "/audio/narrator/torre-hint.ogg"
       },
       "complete": {
-        "text": "Encontraste los fragmentos. Ahora falta convencerlos de quedarse juntos.",
+        "text": "Los fragmentos del espejo están a salvo. Cada reflejo conserva una parte de la verdad.",
         "src": null,
         "plannedSrc": "/audio/narrator/torre-complete.ogg"
       }
     },
     "castillo": {
       "intro": {
-        "text": "Un espejo roto y un final terco. Vamos por partes, literalmente.",
+        "text": "Buscá los signos enteros entre la niebla. Después habrá que convencer a cada reflejo de volver al espejo.",
         "src": null,
         "plannedSrc": "/audio/narrator/castillo-intro.ogg"
       },
       "error": {
-        "text": "Ese reflejo no es el tuyo. El espejo también tiene mal carácter.",
+        "text": "Ese reflejo no encaja. Revisá su signo, sus bordes y su orientación.",
         "src": null,
         "plannedSrc": "/audio/narrator/castillo-error.ogg"
       },
       "hint": {
-        "text": "Las capas guardan la verdad; el pergamino cambia las reglas.",
+        "text": "El espejo pide memoria, manos pacientes y los objetos que recuperaste durante el viaje.",
         "src": null,
         "plannedSrc": "/audio/narrator/castillo-hint.ogg"
       },
       "complete": {
-        "text": "Recuperaste la última página. Ahora sí: que el cuento termine a nuestra manera.",
+        "text": "Las páginas perdidas finalmente recuerdan su final. El espejo reúne todo el cuento.",
         "src": null,
         "plannedSrc": "/audio/narrator/castillo-complete.ogg"
       }

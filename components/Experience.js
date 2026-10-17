@@ -9,6 +9,10 @@ import AuthPanel from "@/components/AuthPanel";
 import FireflyLevel from "@/components/levels/FireflyLevel";
 import OnionLevel from "@/components/levels/OnionLevel";
 import ForestLevel from "@/components/levels/ForestLevel";
+import GuardLevel from "@/components/levels/GuardLevel";
+import RoyalCodeLevel from "@/components/levels/RoyalCodeLevel";
+import TowerLevel from "@/components/levels/TowerLevel";
+import MirrorLevel from "@/components/levels/MirrorLevel";
 import RewardParchment from "@/components/levels/RewardParchment";
 import { levelById } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
@@ -82,7 +86,10 @@ export default function Experience({ initialChapterId = null, view = "portada" }
 
       {currentView === "mapa" && <RealmMap completedLevels={mapCompletedLevels} />}
 
-      {currentView === "chapter" && (level.id === "pantano" ? <OnionLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} /> : level.id === "bosque" ? <ForestLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} /> : <FireflyLevel key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} />)}
+      {currentView === "chapter" && (() => {
+        const Trial = { pantano: OnionLevel, bosque: ForestLevel, guardias: GuardLevel, duloc: RoyalCodeLevel, torre: TowerLevel, castillo: MirrorLevel }[level.id] || FireflyLevel;
+        return <Trial key={level.id} level={level} checkpoint={checkpoints[level.id] || 0} onCheckpoint={saveCheckpoint} onComplete={handleLevelComplete} discovered={discovered} />;
+      })()}
 
       {currentView === "coleccion" && <section className="manuscript collection-book" aria-label="Colección de páginas">
         <div className="binding" aria-hidden="true" />

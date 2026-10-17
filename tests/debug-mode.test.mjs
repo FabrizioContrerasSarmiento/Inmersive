@@ -28,7 +28,8 @@ test('test completions and checkpoints can be out of order without changing line
   assert.equal(checkpointDebugProgress(trial, 'castillo', 2), trial);
   trial = checkpointDebugProgress(trial, 'castillo', 1);
   assert.equal(trial.checkpoints.castillo, 1);
-  trial = completeDebugProgress(trial, 'castillo');
+  assert.equal(completeDebugProgress(trial, 'castillo'), trial);
+  trial = completeDebugProgress(trial, 'castillo', ['pantano', 'duloc']);
   assert.deepEqual(trial.completedLevels, ['castillo']);
   assert.deepEqual(trial.checkpoints, {});
   assert.deepEqual(saved.completedLevels, []);

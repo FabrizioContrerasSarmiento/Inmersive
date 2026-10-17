@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { stepParticle } from "@/lib/interactiveParticles";
 import { seededRandom } from "@/lib/fireflyPuzzle";
 
-export default function InteractiveParticles({ targets, pointer, onReveal, onConceal, active, darkness = 0, seed = 1, returning = false }) {
+export default function InteractiveParticles({ targets, pointer, onReveal, onConceal, active, darkness = 0, seed = 1, returning = false, variant = "fireflies" }) {
   const canvasRef = useRef(null);
   const live = useRef({ active, darkness, onReveal, onConceal });
   useEffect(() => { live.current = { active, darkness, onReveal, onConceal }; }, [active, darkness, onReveal, onConceal]);
@@ -41,8 +41,9 @@ export default function InteractiveParticles({ targets, pointer, onReveal, onCon
       const radius = Math.min(115, Math.max(65, width * .17));
       context.clearRect(0, 0, width, height);
       const fog = context.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.max(width, height) * .55);
-      fog.addColorStop(0, `rgba(4, 12, 9, ${.12 + live.current.darkness * .12})`);
-      fog.addColorStop(1, "rgba(4,12,9,0)");
+      const fogColor = variant === "embers" ? "28, 15, 19" : variant === "shadow" ? "13, 10, 24" : "4, 12, 9";
+      fog.addColorStop(0, `rgba(${fogColor}, ${.12 + live.current.darkness * .12})`);
+      fog.addColorStop(1, `rgba(${fogColor},0)`);
       context.fillStyle = fog; context.fillRect(0, 0, width, height);
       if (lamp.active) {
         const glow = context.createRadialGradient(lamp.x, lamp.y, 4, lamp.x, lamp.y, radius);
@@ -52,7 +53,7 @@ export default function InteractiveParticles({ targets, pointer, onReveal, onCon
       for (const particle of particles) {
         stepParticle(particle, lamp, dt, radius, motion.matches);
         const alpha = motion.matches ? .65 : .45 + Math.sin(now * .0016 + particle.phase) * .24;
-        context.fillStyle = `rgba(218,220,135,${alpha})`;
+        context.fillStyle = variant === "embers" ? `rgba(239,132,66,${alpha})` : variant === "shadow" ? `rgba(147,154,173,${alpha * .7})` : `rgba(218,220,135,${alpha})`;
         context.beginPath(); context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2); context.fill();
       }
       let inspecting = false;
@@ -76,6 +77,6 @@ export default function InteractiveParticles({ targets, pointer, onReveal, onCon
     motion.addEventListener("change", schedule);
     resize();
     return () => { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); events.forEach((event) => host.removeEventListener(event, schedule)); document.removeEventListener("visibilitychange", visibility); motion.removeEventListener("change", schedule); particles = []; exposure.clear(); revealed.clear(); canvas.width = 1; canvas.height = 1; };
-  }, [targets, pointer, seed, returning]);
+  }, [targets, pointer, seed, returning, variant]);
   return <canvas className="interactive-dust" ref={canvasRef} aria-hidden="true" />;
 }
