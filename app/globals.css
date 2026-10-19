@@ -583,6 +583,8 @@ p { line-height: 1.65; }
 .cipher-slot { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; padding: 4px; background: #493b25bb; }
 .cipher-slot > span, .cipher-phrase-slots span { font: 33px Georgia, serif; }
 .cipher-slot small, .cipher-phrase-slots small { font: 11px/1.15 var(--font-fell), Georgia, serif; }
+.cipher-direction { white-space: nowrap; }
+.cipher-compass-arrow { display: inline-block; font: 18px/1 Georgia, serif; transform-origin: center; vertical-align: middle; }
 .cipher-slot[data-filled='true'] { background: #63502e; color: #f6e1a6; }
 .cipher-seal-tray, .cipher-phrase-tray { position: absolute; left: 27%; width: 46%; top: 57%; min-height: 14%; display: grid; grid-template-columns: repeat(6, 1fr); place-items: center; gap: 4px; border-top: 1px solid #aa8f5f80; border-bottom: 1px solid #aa8f5f80; background: #302a20a6; pointer-events: auto; touch-action: none; }
 .cipher-seal-seat { position: relative; display: grid; place-items: center; min-width: 46px; min-height: 58px; }
@@ -820,3 +822,39 @@ p { line-height: 1.65; }
 @media (prefers-reduced-motion: reduce) { .fire-beam { animation: none; } .fire-chains { transition: none; } }
 .level-chamber[data-layout='flow'] { scroll-padding-block: 60px 90px; }
 .level-pantano[data-layout='flow'] .onion-tray { touch-action: pan-y; }
+
+/* The spoken line and optional help use a small margin above the manuscript. */
+.level-chamber[data-layout='flow'] { gap: 7px; padding-top: 56px; }
+.level-chamber[data-layout='flow'] > .level-inscription h1 { margin: 1px 0; }
+.level-chamber[data-layout='flow'] > .level-dialogue[data-compact='true'] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; padding-bottom: 2px; }
+.level-chamber[data-layout='flow'] .level-dialogue[data-compact='true'] .narrator-subtitle { min-height: 0; font-size: 13px; line-height: 1.2; }
+.level-chamber[data-layout='flow'] .level-dialogue[data-compact='true'] .level-marginalia { gap: 12px; margin: 0; }
+.level-chamber[data-layout='flow'] .level-dialogue[data-compact='true'] .level-hint { grid-column: 1 / -1; }
+.level-pantano[data-layout='flow'] .onion-workspace { gap: 8px 24px; }
+.level-pantano[data-layout='flow'] .onion-instruction > span { font-size: 18px; }
+.level-pantano[data-layout='flow'] .onion-instruction p { margin: 2px 0; font-size: 17px; }
+.level-pantano[data-layout='flow'] .onion-note { min-height: 2em; padding: 2px 0; }
+.level-pantano[data-layout='flow'] .onion-brief-preview { grid-area: heart; position: relative; z-index: 10; inset: auto; transform: none; justify-self: center; width: min(350px, 100%); }
+.level-pantano[data-layout='flow'][data-stage='1'] .onion-tray { grid-auto-rows: 80px; }
+.level-pantano[data-layout='flow'][data-stage='1'] .onion-piece-seat { height: 80px; grid-template-rows: 70px; }
+.level-pantano[data-layout='flow'][data-stage='1'] .onion-heart { height: 180px; }
+.fire-workspace { gap: 9px; }
+.fire-inscription h2 { margin-bottom: 3px; }
+.fire-inscription p { margin: 2px 0; font-size: 17px; }
+.fire-notice { min-height: 2em; padding: 3px 0; }
+.fire-hint-directions { padding: 8px 12px; border-block: 1px solid #ab895d9c; color: #f1dbad; background: #28211bdb; }
+.fire-hint-directions strong { display: block; margin-bottom: 6px; font: 12px var(--font-marcellus), Georgia, serif; }
+.fire-hint-directions > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 6px 14px; }
+.fire-hint-directions > div > span { font: 15px var(--font-fell), Georgia, serif; }
+.fire-hint-directions b { font-weight: normal; color: #ffe5ab; }
+.fire-hint-directions small { display: block; margin-top: 5px; color: #cbbd9e; font: 12px var(--font-fell), Georgia, serif; }
+@media (max-width: 700px) {
+  .level-chamber[data-layout='flow'] { padding-top: 48px; }
+  .level-chamber[data-layout='flow'] > .level-dialogue[data-compact='true'] { grid-template-columns: 1fr; }
+  .level-chamber[data-layout='flow'] .level-dialogue[data-compact='true'] .level-marginalia { justify-content: flex-end; }
+  .level-pantano[data-layout='flow'] .onion-workspace { gap: 8px; }
+  .level-pantano[data-layout='flow'] .onion-instruction p { font-size: 16px; }
+  .level-pantano[data-layout='flow'][data-stage='1'] .onion-tray { grid-auto-rows: 64px; }
+  .level-pantano[data-layout='flow'][data-stage='1'] .onion-piece-seat { height: 64px; grid-template-rows: 56px; }
+  .level-pantano[data-layout='flow'][data-stage='1'] .onion-heart { height: 110px; }
+}

@@ -7,19 +7,19 @@ import LevelFrame from "@/components/levels/LevelFrame";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import { useNarrator } from "@/components/NarratorManager";
 import useLevelSession from "@/hooks/useLevelSession";
-import { acceptsDragonFire, createFirePuzzle, fireMarks, firstFirePreview, shieldEndpoints, snapShieldAngle, traceDragonFire } from "@/lib/dragonFire";
+import { acceptsDragonFire, createFirePuzzle, fireMarks, fireShieldHints, firstFirePreview, shieldEndpoints, snapShieldAngle, traceDragonFire } from "@/lib/dragonFire";
 
 const names = ["El primer reflejo", "La fragua de piedra", "Las cadenas del dragón"];
-const verses = ["Un escudo puede doblar hasta el aliento de un dragón.", "La piedra detiene el fuego. Tres escudos deben guiarlo hasta los braseros I y II.", "Cuatro reflejos, tres braseros. Los dos últimos escudos necesitan enfriarse después de cada ráfaga."];
+const verses = ["Orientá el escudo y encendé el brasero I.", "Orientá los tres escudos y guiá el fuego hacia los braseros I y II.", "Guiá cuatro reflejos hacia I, II y III. Los últimos escudos pueden recalentarse."];
 const noop = () => {};
 const pathFor = (segments) => segments.map(s => `M${s.from.x},${s.from.y}L${s.to.x},${s.to.y}`).join(" ");
 
-function FireBoard({ puzzle, state, onJudge, onFlame, hint }) {
+function FireBoard({ puzzle, state, onJudge, onFlame, hintDirections }) {
   const arena = useRef(null), drag = useRef(null), locked = useRef(false), timers = useRef(new Set());
   const pointer = useRef({ x: .5, y: .5, active: false });
   const [angles, setAngles] = useState(() => Object.fromEntries(puzzle.shields.map(s => [s.id, s.initialAngle])));
   const [shot, setShot] = useState(null), [firing, setFiring] = useState(false), [hot, setHot] = useState([]), [released, setReleased] = useState(false);
-  const [note, setNote] = useState("Orientá los escudos y llamá al fuego cuando estés listo.");
+  const [note, setNote] = useState("Cuando estés listo, llamá al fuego.");
   const { playSound } = useNarrative();
   const trace = useMemo(() => traceDragonFire(puzzle, angles), [puzzle, angles]);
   const preview = firstFirePreview(trace);
@@ -81,7 +81,8 @@ function FireBoard({ puzzle, state, onJudge, onFlame, hint }) {
   }
   return <div className="fire-workspace">
     <div className="fire-inscription"><h2>{names[state.stage]}</h2><p>{verses[state.stage]}</p><p className="fire-order">{puzzle.braziers.map((b, i) => <span key={b.id} data-lit={i < state.marks} data-next={i === state.marks}>{["I", "II", "III"][i]} {i < state.marks ? "encendido" : i === state.marks ? "siguiente" : "espera"}</span>)}</p></div>
-    <p className="fire-notice" role="status">{hint || note}{hot.length > 0 && " El metal está rojo: esperá a que enfríe."}</p>
+    <p className="fire-notice" role="status">{note}{hot.length > 0 && " El metal está rojo: esperá a que enfríe."}</p>
+    {hintDirections && <aside className="fire-hint-directions" role="status" aria-label="Pista de los escudos"><strong>PISTA DE LOS ESCUDOS · brasero {["I", "II", "III"][state.marks]}</strong><div>{puzzle.shields.map((shield, index) => { const direction = hintDirections[shield.id]; return direction && <span key={shield.id} data-shield={shield.id}><b>Escudo {["I", "II", "III", "IV"][index]}</b> <span aria-hidden="true">{direction.arrow}</span> {direction.name} · {direction.angle}°</span>; })}</div><small>Las flechas indican hacia dónde debe salir el fuego de cada escudo.</small></aside>}
     <div ref={arena} className="fire-arena" data-firing={firing} data-released={released} onPointerMove={illuminate} onPointerDown={illuminate} onPointerLeave={() => { pointer.current.active = false; }} onPointerCancel={() => { pointer.current.active = false; }} onPointerUp={(event) => { if (event.pointerType !== "mouse") pointer.current.active = false; }}>
       <svg viewBox="0 0 1000 600" className="fire-tableau" role="img" aria-label={`Fragua con ${puzzle.shields.length} escudos y ${puzzle.braziers.length} braseros numerados. El dragón sopla desde la izquierda.`}>
         <defs><radialGradient id="forge-floor"><stop stopColor="#40302d"/><stop offset="1" stopColor="#100d13"/></radialGradient><filter id="forge-glow"><feGaussianBlur stdDeviation="5"/></filter><pattern id="forge-stone" width="40" height="28" patternUnits="userSpaceOnUse"><rect width="39" height="27" rx="3" fill="#423b3e" stroke="#171116"/></pattern></defs>
@@ -118,25 +119,25 @@ export default function TowerLevel({ level, checkpoint = 0, onCheckpoint, onComp
   const { state, send } = useLevelSession({ checkpoint, phases: 3, attempts: 3, marksByStage: fireMarks, resetOnWrong: true, cooldownMs: 240 });
   const puzzle = useMemo(() => createFirePuzzle(state.seed, state.stage), [state.seed, state.stage]);
   const { say } = useNarrator(); const { playSound } = useNarrative();
-  const [fire, setFire] = useState(false), [hint, setHint] = useState("");
+  const [fire, setFire] = useState(false), [hintDirections, setHintDirections] = useState(null);
   const flame = useCallback(value => setFire(value), []);
   useEffect(() => { const timer = window.setTimeout(() => say(level.id, "intro"), 30); return () => window.clearTimeout(timer); }, [level.id, say]);
-  function begin() { send({ type: "start", seed: window.crypto.getRandomValues(new Uint32Array(1))[0] }); say(level.id, "intro", verses[state.stage]); }
+  function begin() { send({ type: "start", seed: window.crypto.getRandomValues(new Uint32Array(1))[0] }); say(level.id, "intro", "El dragón despierta junto a la fragua."); }
   function judge(correct) {
     const next = send({ type: correct ? "correct" : "wrong" }); if (!next) return;
-    setHint(""); setFire(false);
+    setHintDirections(null); setFire(false);
     if (!correct) { playSound("error"); say(level.id, "error"); }
     else if (next.status === "checkpoint") { onCheckpoint(level.id, next.stage); playSound("magic"); say(level.id, "intro", "Una cadena cede. La siguiente fragua espera tus escudos."); }
     else if (next.status === "complete") onComplete(level.id);
     else { playSound("seal"); say(level.id, "intro", "Ese brasero ya arde. Ajustá el último reflejo hacia el siguiente número."); }
   }
   function requestHint() {
-    const text = state.stage === 0 ? "El fuego llega desde la izquierda; incliná el escudo para enviarlo hacia arriba." : state.stage === 1 ? "Subí desde el primer escudo, cruzá hacia el tercero y usá el último reflejo para elegir el brasero." : "Primero subí, después cruzá y bajá entre los escudos. El cuarto decide qué brasero recibe el fuego.";
-    setHint(text); say(level.id, "hint", text);
+    setHintDirections(Object.fromEntries(fireShieldHints(puzzle, state.marks).map(direction => [direction.id, direction])));
+    say(level.id, "hint", "El reflejo del próximo brasero ya se deja leer en cada escudo.");
   }
-  return <LevelFrame level={level} session={state} backdrop={<><ChapterScene chapterId="torre" state={{ fire }} onAction={noop} /><div className="tower-veil" aria-hidden="true" /></>} layout={state.status === "playing" ? "flow" : undefined} onHint={requestHint} canRequestHint={state.failures >= 2} hint={hint} instructions="Arrastrá cada escudo, usá ↶/↷ o ajustá su ángulo con el deslizador. El fuego debe pasar por todos los escudos y encender los braseros en orden I, II, III. La línea tenue sólo muestra el primer reflejo. Llamá la ráfaga cuando estés listo: durante el disparo no se puede girar. La piedra bloquea el fuego. Los escudos rojos necesitan enfriarse. Un error apaga sólo los braseros de la fase actual.">
+  return <LevelFrame level={level} session={state} backdrop={<><ChapterScene chapterId="torre" state={{ fire }} onAction={noop} /><div className="tower-veil" aria-hidden="true" /></>} layout={state.status === "playing" ? "flow" : undefined} compactDialogue={state.status === "playing"} onHint={requestHint} canRequestHint={state.failures >= 2} instructions="Arrastrá cada escudo, usá ↶/↷ o ajustá su ángulo con el deslizador. El fuego debe pasar por todos los escudos y encender los braseros en orden I, II, III. La línea tenue sólo muestra el primer reflejo. Llamá la ráfaga cuando estés listo: durante el disparo no se puede girar. La piedra bloquea el fuego. Los escudos rojos necesitan enfriarse. Un error apaga sólo los braseros de la fase actual.">
     {state.status === "waiting" && <div className="lantern-rest"><span aria-hidden="true">♜</span><h2>{names[state.stage]}</h2><p>{verses[state.stage]}</p><button type="button" className="paper-tag" onClick={begin}>Entrar a la fragua</button>{checkpoint > 0 && <small>Las cadenas anteriores siguen rotas.</small>}</div>}
-    {state.status === "playing" && <FireBoard key={state.revision} puzzle={puzzle} state={state} onJudge={judge} onFlame={flame} hint={hint} />}
-    {state.status === "checkpoint" && <div className="lantern-rest" role="status"><span aria-hidden="true">✧</span><h2>Una cadena cede</h2><p>{names[state.stage]}</p><button type="button" className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); say(level.id, "intro", verses[state.stage]); }}>Abrir la siguiente fragua →</button></div>}
+    {state.status === "playing" && <FireBoard key={state.revision} puzzle={puzzle} state={state} onJudge={judge} onFlame={flame} hintDirections={hintDirections} />}
+    {state.status === "checkpoint" && <div className="lantern-rest" role="status"><span aria-hidden="true">✧</span><h2>Una cadena cede</h2><p>{names[state.stage]}</p><button type="button" className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); say(level.id, "intro", "El dragón vuelve a respirar junto a los escudos."); }}>Abrir la siguiente fragua →</button></div>}
   </LevelFrame>;
 }

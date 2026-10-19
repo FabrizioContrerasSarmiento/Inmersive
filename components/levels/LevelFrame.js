@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useNarrator } from "@/components/NarratorManager";
 
-export default function LevelFrame({ level, session, children, onHint, canRequestHint = true, hint, instructions, layout, backdrop }) {
+export default function LevelFrame({ level, session, children, onHint, canRequestHint = true, hint, instructions, layout, backdrop, compactDialogue = false }) {
   const { subtitle, unavailable } = useNarrator();
   return <section className={`level-chamber level-${level.id}`} data-layout={layout} data-stage={session.stage + 1} data-status={session.status} data-feedback={session.feedback} aria-labelledby="level-heading">
     {backdrop}
@@ -12,7 +12,7 @@ export default function LevelFrame({ level, session, children, onHint, canReques
     <div className="level-candles" role="img" aria-label={`${level.attempts - session.mistakes} de ${level.attempts} oportunidades en esta vigilia`}>
       {Array.from({ length: level.attempts }, (_, index) => <i key={index} data-lit={index >= session.mistakes} aria-hidden="true"><b /></i>)}
     </div>
-    <div className="level-dialogue">
+    <div className="level-dialogue" data-compact={compactDialogue}>
       <p className="narrator-subtitle" aria-live="polite" aria-atomic="true">{subtitle}</p>
       {unavailable && <small>La voz no está disponible. El relato continúa en estos subtítulos.</small>}
       <div className="level-marginalia">

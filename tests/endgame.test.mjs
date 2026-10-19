@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFirePuzzle, traceDragonFire, acceptsDragonFire, reflectFire, firstFirePreview, fireMarks } from '../lib/dragonFire.js';
+import { createFirePuzzle, traceDragonFire, acceptsDragonFire, reflectFire, firstFirePreview, fireMarks, fireShieldHints } from '../lib/dragonFire.js';
 import { createMirrorPuzzle, fitsMirrorShard, stepEscapingShard } from '../lib/mirrorPuzzle.js';
 import { initialSession, advanceSession } from '../lib/levelSession.js';
 import { emptyProgress, completeProgress, checkpointProgress, collectedClues, mergeProgress, normalizeProgress } from '../lib/progressModel.js';
@@ -40,6 +40,25 @@ test('reflection follows the shield angle, stones block fire, and bad angles do 
   const angles = aim(puzzle, 0);
   angles['shield-3'] += 15;
   assert.ok(!acceptsDragonFire(puzzle, traceDragonFire(puzzle, angles), 0));
+});
+
+test('requested shield hints match each actual outgoing reflection for all braziers', () => {
+  for (let stage = 0; stage < 3; stage++) {
+    const puzzle = createFirePuzzle(19, stage);
+    for (let target = 0; target < puzzle.braziers.length; target++) {
+      const hints = fireShieldHints(puzzle, target);
+      assert.equal(hints.length, puzzle.shields.length);
+      const angles = Object.fromEntries(hints.map(hint => [hint.id, hint.angle]));
+      const trace = traceDragonFire(puzzle, angles);
+      assert.ok(acceptsDragonFire(puzzle, trace, target));
+      for (let index = 0; index < hints.length; index++) {
+        const segment = trace.segments[index + 1];
+        const angle = Math.atan2(segment.to.y - segment.from.y, segment.to.x - segment.from.x);
+        const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+        assert.equal(hints[index].arrow, arrows[(Math.round(angle * 4 / Math.PI) + 8) % 8]);
+      }
+    }
+  }
 });
 
 test('a failed burst resets only the current forge and extinguishes its already lit braziers', () => {
