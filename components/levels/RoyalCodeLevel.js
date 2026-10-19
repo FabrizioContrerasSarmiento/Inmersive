@@ -6,8 +6,7 @@ import LevelFrame from "@/components/levels/LevelFrame";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import { useNarrator } from "@/components/NarratorManager";
 import useLevelSession from "@/hooks/useLevelSession";
-import { acceptsRoyalPhrase, acceptsRoyalSeal, cipherSigns, compass, createRoyalCipher, directionForTurn, royalPhraseText } from "@/lib/royalCipher";
-import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
+import { acceptsRoyalPhrase, acceptsRoyalSeal, cipherSigns, createRoyalCipher, directionForTurn } from "@/lib/royalCipher";
 
 const titles = ["La clave de las marcas", "Los sellos del decreto", "La frase escondida"];
 const sealVerses = ["Aquello que recordó la primera runa", "Aquello que guardó el corazón", "Aquello que abrió el bosque", "Aquello que rige las torres"];
@@ -108,11 +107,10 @@ function PhrasePhase({ puzzle, onCorrect, onWrong }) {
     onWrong(); setNote("La frase no despierta. Revisá el orden y las muescas antes del próximo intento.");
   }
   const orderVerse = puzzle.variant ? "Lo que abrió tus pasos despierta lo que recordó la runa; las torres esperan al final." : "Lo que recordó la runa abre el paso que salvó tus pies; las torres esperan al final.";
-  return <div className="cipher-workspace">
+  return <div className="cipher-workspace cipher-workspace--phrase">
     <div className="cipher-verse"><span>{titles[2]}</span><p>{orderVerse}</p><small>Tres signos abren una sola frase</small></div>
     <div className="cipher-phrase" role="group" aria-label="Descifrar la frase del decreto">
       <p>{puzzle.variant ? "EL ___ DEVUELVE LA ___ AL ___" : "LA ___ ABRE EL ___ AL ___"}</p>
-      {DEBUG_UNLOCK_LEVELS && <small className="cipher-debug-solution">SOLUCIÓN DE PRUEBA: {royalPhraseText(puzzle)} · {puzzle.phraseTurns.map((turn) => { const direction = directionForTurn(turn); return `${direction.arrow} ${direction.name}`; }).join(" · ")}</small>}
       <div className="cipher-phrase-slots">{slots.map((item, index) => <button type="button" key={index} onClick={() => place(index)} aria-label={`Palabra ${index + 1}. Muesca al ${directionForTurn(puzzle.phraseTurns[index]).name}. ${item ? `Símbolo ${puzzle.pieces.find((piece) => piece.id === item.id)?.glyph}, orientación ${directionForTurn(item.turn).name}` : "Vacía"}`}><span>{item ? puzzle.pieces.find((piece) => piece.id === item.id)?.glyph : "◇"}</span><small><DirectionMark turn={puzzle.phraseTurns[index]} /></small></button>)}</div>
     </div>
     <div className="cipher-phrase-tray" role="group" aria-label="Signos para la frase">
@@ -149,13 +147,12 @@ export default function RoyalCodeLevel({ level, checkpoint = 0, onCheckpoint, on
   }
   function hint() {
     const count = hintCount + 1; setHintCount(count);
-    const phraseHint = count === 1 ? puzzle.variant ? "Primero el sendero del bosque, después lo que recuerda la runa; al final, el reino de las torres." : "Primero lo que recuerda la runa, después el sendero del bosque; al final, el reino de las torres." : `Las muescas del decreto miran hacia ${puzzle.phraseTurns.map((turn) => compass[turn]).join(", ")}.`;
+    const phraseHint = count === 1 ? "El verso conserva el orden de los recuerdos del viaje." : "La muesca dibujada en cada hueco guía el giro de su sello.";
     say(level.id, "hint", state.stage === 2 ? phraseHint : "La runa recuerda, la cebolla tiene capas, el bosque abre camino y Duloc guarda el reino.");
   }
-  const hintText = hintCount ? state.stage === 2 ? hintCount === 1 ? "Pensá en la runa, el sendero y las torres; el verso indica su orden." : `Las muescas miran al ${puzzle.phraseTurns.map((turn) => compass[turn]).join(", ")}.` : "Cada signo nombra algo vivido antes de llegar a Duloc." : "";
-  return <LevelFrame level={level} session={state} onHint={hint} canRequestHint={state.failures >= 2} hint={hintText} instructions="Primero relacioná marcas con recuerdos de los niveles anteriores. Después arrastrá o seleccioná sellos y colocá cada uno en su verso, girando la muesca con R o ↻. Por último armá la frase con tres signos y su orientación; Enter o Espacio activan los controles. Hay tres intentos por fase, y las fases superadas quedan guardadas.">
-    <ChapterScene chapterId="duloc" state={state} onAction={noop} />
-    <div className="cipher-veil" aria-hidden="true" />
+  const hintText = hintCount ? state.stage === 2 ? hintCount === 1 ? "El verso da el orden de los recuerdos." : "Cada hueco muestra hacia dónde debe mirar la muesca." : "Cada signo nombra algo vivido antes de llegar a Duloc." : "";
+  const phrasePlaying = state.stage === 2 && state.status === "playing";
+  return <LevelFrame level={level} session={state} backdrop={<><ChapterScene chapterId="duloc" state={state} onAction={noop} /><div className="cipher-veil" aria-hidden="true" /></>} layout={phrasePlaying ? "flow" : undefined} compactDialogue={phrasePlaying} onHint={hint} canRequestHint={state.failures >= 2} hint={hintText} instructions="Primero relacioná marcas con recuerdos de los niveles anteriores. Después arrastrá o seleccioná sellos y colocá cada uno en su verso, girando la muesca con R o ↻. Por último armá la frase con tres signos y su orientación; Enter o Espacio activan los controles. Hay tres intentos por fase, y las fases superadas quedan guardadas.">
     {state.status === "waiting" && <div className="lantern-rest cipher-rest"><span aria-hidden="true">§</span><h2>{titles[state.stage]}</h2><p>La tinta conserva señales del pantano, las capas y el bosque.</p><button type="button" className="paper-tag" onClick={begin}>Desplegar el decreto</button>{checkpoint > 0 && <small>Las inscripciones anteriores quedaron guardadas.</small>}</div>}
     {state.status === "playing" && <div key={state.revision}>{state.stage === 0 ? <SymbolPhase puzzle={puzzle} progress={state.marks} onCorrect={correct} onWrong={wrong} /> : state.stage === 1 ? <SealPhase puzzle={puzzle} onCorrect={correct} onWrong={wrong} /> : <PhrasePhase puzzle={puzzle} onCorrect={correct} onWrong={wrong} />}</div>}
     {state.status === "checkpoint" && <div className="lantern-rest cipher-rest" role="status"><span aria-hidden="true">✧</span><h2>La tinta se ordena</h2><p>Queda otra inscripción bajo la cera real.</p><button type="button" className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); say(level.id, "intro", "Leé despacio. Cada signo tiene su lugar y cada muesca su rumbo."); }}>Desplegar la siguiente hoja →</button></div>}

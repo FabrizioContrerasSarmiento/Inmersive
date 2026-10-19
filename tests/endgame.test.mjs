@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFirePuzzle, traceDragonFire, acceptsDragonFire, reflectFire, firstFirePreview, fireMarks, fireShieldHints } from '../lib/dragonFire.js';
+import { createFirePuzzle, traceDragonFire, acceptsDragonFire, reflectFire, firstFirePreview, fireMarks, fireShieldHints, shieldPreviewSegments } from '../lib/dragonFire.js';
 import { createMirrorPuzzle, fitsMirrorShard, stepEscapingShard } from '../lib/mirrorPuzzle.js';
 import { initialSession, advanceSession } from '../lib/levelSession.js';
 import { emptyProgress, completeProgress, checkpointProgress, collectedClues, mergeProgress, normalizeProgress } from '../lib/progressModel.js';
@@ -40,6 +40,30 @@ test('reflection follows the shield angle, stones block fire, and bad angles do 
   const angles = aim(puzzle, 0);
   angles['shield-3'] += 15;
   assert.ok(!acceptsDragonFire(puzzle, traceDragonFire(puzzle, angles), 0));
+});
+
+test('every shield has separate entry and exit guides while the live ray stays chained', () => {
+  for (let stage = 0; stage < 3; stage++) {
+    const puzzle = createFirePuzzle(31, stage);
+    const angles = aim(puzzle, 0);
+    const guides = shieldPreviewSegments(puzzle, angles);
+    assert.deepEqual(guides.map(guide => guide.id), puzzle.shields.map(shield => shield.id));
+    for (const guide of guides) for (const segment of [guide.incoming, guide.outgoing]) {
+      assert.ok(Math.abs(Math.hypot(segment.to.x - segment.from.x, segment.to.y - segment.from.y) - 90) < 1e-7);
+    }
+    const trace = traceDragonFire(puzzle, angles);
+    assert.equal(trace.segments.length, puzzle.shields.length + 1);
+    assert.deepEqual(trace.segments[0].from, puzzle.source);
+    assert.equal(trace.targetId, puzzle.braziers[0].id);
+    if (stage > 0) {
+      const changed = { ...angles, [puzzle.shields[1].id]: (angles[puzzle.shields[1].id] + 15) % 180 };
+      const rotated = shieldPreviewSegments(puzzle, changed);
+      assert.deepEqual(rotated[0], guides[0]);
+      assert.deepEqual(rotated[1].incoming, guides[1].incoming);
+      assert.notDeepEqual(rotated[1].outgoing, guides[1].outgoing);
+      for (let index = 2; index < guides.length; index++) assert.deepEqual(rotated[index], guides[index]);
+    }
+  }
 });
 
 test('requested shield hints match each actual outgoing reflection for all braziers', () => {

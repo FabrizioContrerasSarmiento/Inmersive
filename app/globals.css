@@ -753,7 +753,6 @@ p { line-height: 1.65; }
 .level-pantano[data-layout='flow'] .onion-turn { position: relative; inset: auto; z-index: 6; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border: 1px solid #b2a077; background: #192a1bf5; touch-action: manipulation; }
 .level-pantano[data-layout='flow'] .onion-empty-place { align-self: start; margin-top: 8px; }
 .level-pantano[data-layout='flow'] .onion-tray .interactive-dust { pointer-events: none; }
-.cipher-debug-solution { display: block; margin: 8px 0 0; font: 11px/1.4 var(--font-marcellus), Georgia, serif; color: #dbc99b; }
 @media (max-width: 700px) {
   .level-chamber[data-layout='flow'] { padding: 55px 16px 75px; gap: 8px; }
   .level-chamber[data-layout='flow'] > .level-candles { top: 66px; right: 18px; }
@@ -789,6 +788,7 @@ p { line-height: 1.65; }
 .fire-brazier[data-lit='true'] .brazier-flame { opacity: 1; filter: drop-shadow(0 0 12px #ff9b3c); }
 .fire-shield-art[data-hot='true'] path { stroke: #ff975b; filter: drop-shadow(0 0 8px #f77031); }
 .fire-preview { fill: none; stroke: #dfbe7b66; stroke-width: 3; stroke-dasharray: 6 8; }
+.fire-route { opacity: .45; }
 .fire-burst { fill: none; pointer-events: none; }
 .fire-beam { stroke-linecap: round; animation: fire-breathe .9s ease-out both; }
 .fire-arena .interactive-dust { pointer-events: none; z-index: 2; border-radius: inherit; }
@@ -822,6 +822,23 @@ p { line-height: 1.65; }
 @media (prefers-reduced-motion: reduce) { .fire-beam { animation: none; } .fire-chains { transition: none; } }
 .level-chamber[data-layout='flow'] { scroll-padding-block: 60px 90px; }
 .level-pantano[data-layout='flow'] .onion-tray { touch-action: pan-y; }
+
+/* The last decree is read in order: inscription, seals, action, response. */
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase { position: relative; inset: auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; width: min(650px, 100%); margin: 0 auto; padding: 4px 0 max(110px, 13svh); }
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-verse,
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-phrase,
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-phrase-tray,
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-submit,
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-note { position: relative; inset: auto; transform: none; width: 100%; margin: 0; }
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-verse { text-align: center; }
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-phrase { height: auto; min-height: 130px; padding: 14px; }
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-phrase-tray { min-height: 90px; padding: 10px 6px; }
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-submit { z-index: 10; justify-self: center; width: auto; min-height: 48px; margin: 4px 0; pointer-events: auto; }
+.level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-note { min-height: 2em; padding: 5px 10px; pointer-events: none; }
+@media (max-width: 700px) {
+  .level-duloc[data-layout='flow'] .cipher-workspace--phrase { gap: 12px; }
+  .level-duloc[data-layout='flow'] .cipher-workspace--phrase .cipher-phrase { min-height: 120px; padding: 10px 6px; }
+}
 
 /* The spoken line and optional help use a small margin above the manuscript. */
 .level-chamber[data-layout='flow'] { gap: 7px; padding-top: 56px; }

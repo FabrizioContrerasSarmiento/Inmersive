@@ -7,7 +7,7 @@ import LevelFrame from "@/components/levels/LevelFrame";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import { useNarrator } from "@/components/NarratorManager";
 import useLevelSession from "@/hooks/useLevelSession";
-import { acceptsDragonFire, createFirePuzzle, fireMarks, fireShieldHints, firstFirePreview, shieldEndpoints, snapShieldAngle, traceDragonFire } from "@/lib/dragonFire";
+import { acceptsDragonFire, createFirePuzzle, fireMarks, fireShieldHints, firstFirePreview, shieldEndpoints, shieldPreviewSegments, snapShieldAngle, traceDragonFire } from "@/lib/dragonFire";
 
 const names = ["El primer reflejo", "La fragua de piedra", "Las cadenas del dragón"];
 const verses = ["Orientá el escudo y encendé el brasero I.", "Orientá los tres escudos y guiá el fuego hacia los braseros I y II.", "Guiá cuatro reflejos hacia I, II y III. Los últimos escudos pueden recalentarse."];
@@ -23,6 +23,7 @@ function FireBoard({ puzzle, state, onJudge, onFlame, hintDirections }) {
   const { playSound } = useNarrative();
   const trace = useMemo(() => traceDragonFire(puzzle, angles), [puzzle, angles]);
   const preview = firstFirePreview(trace);
+  const shieldGuides = useMemo(() => shieldPreviewSegments(puzzle, angles), [puzzle, angles]);
   const targets = useMemo(() => [...puzzle.shields, ...puzzle.braziers].map(p => ({ ...p, x: p.x / 1000, y: p.y / 600 })), [puzzle]);
   useEffect(() => {
     locked.current = false;
@@ -89,7 +90,13 @@ function FireBoard({ puzzle, state, onJudge, onFlame, hintDirections }) {
         <rect width="1000" height="600" rx="24" fill="url(#forge-floor)"/>
         <g transform={`translate(0 ${puzzle.source.y - 48})`} className="fire-dragon"><path d="M0 4L34 16 52 8 46 35 72 48 45 64 32 83 0 92Z" fill="#493b31" stroke="#ad8350" strokeWidth="3"/><path d="M20 6L10 -14 40 14M45 43L58 49 44 54" fill="#e6bd68"/><circle cx="32" cy="32" r="5" fill="#f4a44a"/></g>
         {puzzle.rocks.map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} rx="10" fill="url(#forge-stone)" stroke="#78695c" strokeWidth="3"/>)}
-        {preview && !firing && <path className="fire-preview" d={pathFor([preview])} />}
+        {!firing && <g className="fire-guides" aria-hidden="true">
+          <path className="fire-preview fire-route" data-kind="current-route" d={pathFor(trace.segments)} />
+          {shieldGuides.map((guide, index) => <g key={guide.id} data-shield={guide.id}>
+            <path className="fire-preview" data-kind="incoming" d={pathFor([guide.incoming])} />
+            <path className="fire-preview" data-kind="outgoing" d={pathFor([index === 0 && preview ? preview : guide.outgoing])} />
+          </g>)}
+        </g>}
         {shot && <g className="fire-burst"><path d={pathFor(shot.segments)} stroke="#ed6729" strokeWidth="22" filter="url(#forge-glow)"/><path className="fire-beam" d={pathFor(shot.segments)} stroke="#ffe3a0" strokeWidth="6"/></g>}
         {puzzle.braziers.map((b, i) => <g key={b.id} transform={`translate(${b.x} ${b.y})`} className="fire-brazier" data-lit={i < state.marks || shot?.correct && shot.targetId === b.id}>
           <circle r={b.radius + 7} fill="#19141a" stroke={i === state.marks ? "#e1bd71" : "#75634f"} strokeWidth="3"/>
