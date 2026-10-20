@@ -602,7 +602,6 @@ p { line-height: 1.65; }
 .cipher-phrase-placed i { position: absolute; top: -4px; width: 6px; height: 9px; border-radius: 2px; background: #fff0bd; box-shadow: 0 0 7px #ffcf70; }
 .cipher-phrase-slots .cipher-phrase-empty { display: grid; place-items: center; width: 38px; height: 38px; }
 .cipher-phrase-slots .cipher-phrase-choice { color: #f0d497; }
-.cipher-phrase-slots .cipher-phrase-target { color: #bca875; }
 .cipher-phrase-tray { top: 55%; }
 .cipher-submit { position: absolute; top: 74%; left: 50%; transform: translateX(-50%); pointer-events: auto; }
 .cipher-submit + .cipher-note { top: 83%; }

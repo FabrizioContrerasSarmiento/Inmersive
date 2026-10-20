@@ -1,26 +1,62 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoyalCipher, royalPhraseText, acceptsRoyalPhrase, directionForTurn } from '../lib/royalCipher.js';
+import { acceptsRoyalPhrase, acceptsRoyalSeal, createRoyalCipher, DIRECTION_ANGLES, directionForAngle, rotateAngle, royalPhrase, royalPhraseText } from '../lib/royalCipher.js';
+import { advanceSession, initialSession } from '../lib/levelSession.js';
 
-test('the two existing royal phrases keep their words, order and orientation requirements', () => {
-  const found = new Set();
-  for (let seed = 1; seed <= 50; seed++) {
+const correctPhrase = [
+  { id: 'runa', angle: 270 },
+  { id: 'bosque', angle: 90 },
+  { id: 'corona', angle: 0 },
+];
+const rules = { phases: 3, attempts: 3, marksByStage: [4, 4, 1] };
+
+test('MEMORIA/oeste, CAMINO/este y REINO/norte completan la fase 3', () => {
+  assert.deepEqual(royalPhrase, correctPhrase);
+  assert.equal(royalPhraseText(), 'LA MEMORIA ABRE EL CAMINO AL REINO');
+  for (const seed of [0, 1, 1234, 86421]) {
     const puzzle = createRoyalCipher(seed, 2);
-    const phrase = royalPhraseText(puzzle);
-    assert.equal(phrase, puzzle.variant ? 'EL CAMINO DEVUELVE LA MEMORIA AL REINO' : 'LA MEMORIA ABRE EL CAMINO AL REINO');
-    found.add(phrase);
-    const solution = puzzle.phrase.map((id, index) => ({ id, turn: puzzle.phraseTurns[index] }));
-    assert.ok(acceptsRoyalPhrase(puzzle, solution));
-    assert.ok(!acceptsRoyalPhrase(puzzle, [...solution].reverse()));
-    assert.ok(!acceptsRoyalPhrase(puzzle, solution.map((s, i) => i ? s : { ...s, turn: (s.turn + 1) % 4 })));
+    assert.ok(puzzle.pieces.some((piece) => piece.id === 'runa'));
+    assert.ok(acceptsRoyalPhrase(correctPhrase));
+    const playing = advanceSession(initialSession(2), { type: 'start', seed }, rules);
+    const completed = advanceSession(playing, { type: 'correct' }, rules);
+    assert.equal(completed.status, 'complete');
+    assert.equal(completed.stage, 2);
   }
-  assert.equal(found.size, 2);
 });
 
-test('the written compass matches the rotated arrow and the accepted quarter turn', () => {
-  const expected = [['norte', '↑', 0], ['este', '→', 90], ['sur', '↓', 180], ['oeste', '←', 270]];
-  for (const [turn, [name, arrow, rotation]] of expected.entries()) {
-    assert.deepEqual(directionForTurn(turn), { name, arrow, rotation });
-    assert.deepEqual(directionForTurn(turn + 4), { name, arrow, rotation });
+test('el orden, los símbolos y las orientaciones incorrectos no avanzan', () => {
+  const incorrect = [
+    [correctPhrase[1], correctPhrase[0], correctPhrase[2]],
+    correctPhrase.map((piece, index) => index === 0 ? { ...piece, angle: 0 } : piece),
+    correctPhrase.map((piece, index) => index === 1 ? { ...piece, id: 'cebolla' } : piece),
+    correctPhrase.map((piece, index) => index === 2 ? { ...piece, angle: 180 } : piece),
+    correctPhrase.map((piece, index) => index === 0 ? { ...piece, angle: 'west' } : piece),
+    correctPhrase.slice(0, 2),
+  ];
+  const playing = advanceSession(initialSession(2), { type: 'start', seed: 1234 }, rules);
+  for (const answer of incorrect) {
+    assert.equal(acceptsRoyalPhrase(answer), false);
+    const rejected = advanceSession(playing, { type: 'wrong' }, rules);
+    assert.equal(rejected.status, 'playing');
+    assert.equal(rejected.stage, 2);
   }
+});
+
+test('la flecha, el nombre, el giro y la validación usan los mismos grados', () => {
+  assert.deepEqual(DIRECTION_ANGLES, { north: 0, east: 90, south: 180, west: 270 });
+  const expected = [
+    ['north', 0, 'norte', '↑'],
+    ['east', 90, 'este', '→'],
+    ['south', 180, 'sur', '↓'],
+    ['west', 270, 'oeste', '←'],
+  ];
+  for (const [code, angle, name, arrow] of expected) {
+    assert.deepEqual(directionForAngle(angle), { code, angle, name, arrow });
+    assert.equal(rotateAngle(angle), (angle + 90) % 360);
+  }
+  const puzzle = createRoyalCipher(34, 1);
+  puzzle.sealOrder.forEach((id, slot) => {
+    assert.ok(acceptsRoyalSeal(puzzle, slot, id, puzzle.sealAngles[slot]));
+    assert.ok(!acceptsRoyalSeal(puzzle, slot, id, rotateAngle(puzzle.sealAngles[slot])));
+  });
 });
