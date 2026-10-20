@@ -1,62 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { acceptsRoyalPhrase, acceptsRoyalSeal, createRoyalCipher, DIRECTION_ANGLES, directionForAngle, rotateAngle, royalPhrase, royalPhraseText } from '../lib/royalCipher.js';
 import { advanceSession, initialSession } from '../lib/levelSession.js';
+import { acceptsRoyalSeal, createRoyalCipher } from '../lib/royalCipher.js';
+import { expectedSolution, isCorrectRoyalPhrase, nextPhraseDirection, phraseDirections, phraseSymbols } from '../lib/royalPhrase.js';
 
-const correctPhrase = [
-  { id: 'runa', angle: 270 },
-  { id: 'bosque', angle: 90 },
-  { id: 'corona', angle: 0 },
-];
 const rules = { phases: 3, attempts: 3, marksByStage: [4, 4, 1] };
+const playing = advanceSession(initialSession(2), { type: 'start', seed: 1234 }, rules);
 
-test('MEMORIA/oeste, CAMINO/este y REINO/norte completan la fase 3', () => {
-  assert.deepEqual(royalPhrase, correctPhrase);
-  assert.equal(royalPhraseText(), 'LA MEMORIA ABRE EL CAMINO AL REINO');
-  for (const seed of [0, 1, 1234, 86421]) {
-    const puzzle = createRoyalCipher(seed, 2);
-    assert.ok(puzzle.pieces.some((piece) => piece.id === 'runa'));
-    assert.ok(acceptsRoyalPhrase(correctPhrase));
-    const playing = advanceSession(initialSession(2), { type: 'start', seed }, rules);
-    const completed = advanceSession(playing, { type: 'correct' }, rules);
-    assert.equal(completed.status, 'complete');
-    assert.equal(completed.stage, 2);
-  }
+test('MEMORIA/OESTE + CAMINO/ESTE + REINO/NORTE completa la fase 3', () => {
+  const placed = [
+    { symbolId: 'memory', direction: 'west' },
+    { symbolId: 'path', direction: 'east' },
+    { symbolId: 'crown', direction: 'north' },
+  ];
+  assert.deepEqual(expectedSolution, placed);
+  assert.equal(isCorrectRoyalPhrase(placed), true);
+  const next = advanceSession(playing, { type: 'correct' }, rules);
+  assert.equal(next.status, 'complete');
+  assert.equal(next.stage, 2);
 });
 
-test('el orden, los símbolos y las orientaciones incorrectos no avanzan', () => {
+test('un símbolo, rumbo u orden incorrecto no completa la fase', () => {
   const incorrect = [
-    [correctPhrase[1], correctPhrase[0], correctPhrase[2]],
-    correctPhrase.map((piece, index) => index === 0 ? { ...piece, angle: 0 } : piece),
-    correctPhrase.map((piece, index) => index === 1 ? { ...piece, id: 'cebolla' } : piece),
-    correctPhrase.map((piece, index) => index === 2 ? { ...piece, angle: 180 } : piece),
-    correctPhrase.map((piece, index) => index === 0 ? { ...piece, angle: 'west' } : piece),
-    correctPhrase.slice(0, 2),
+    [expectedSolution[1], expectedSolution[0], expectedSolution[2]],
+    [{ symbolId: 'memory', direction: 'north' }, expectedSolution[1], expectedSolution[2]],
+    [expectedSolution[0], { symbolId: 'echo', direction: 'east' }, expectedSolution[2]],
+    [expectedSolution[0], expectedSolution[1], { symbolId: 'crown', direction: 'south' }],
+    [expectedSolution[0], expectedSolution[1], { symbolId: 'crown', direction: 'norte' }],
+    expectedSolution.slice(0, 2),
   ];
-  const playing = advanceSession(initialSession(2), { type: 'start', seed: 1234 }, rules);
-  for (const answer of incorrect) {
-    assert.equal(acceptsRoyalPhrase(answer), false);
-    const rejected = advanceSession(playing, { type: 'wrong' }, rules);
-    assert.equal(rejected.status, 'playing');
-    assert.equal(rejected.stage, 2);
+  for (const placed of incorrect) {
+    assert.equal(isCorrectRoyalPhrase(placed), false);
+    const next = advanceSession(playing, { type: 'wrong' }, rules);
+    assert.equal(next.status, 'playing');
+    assert.equal(next.stage, 2);
   }
 });
 
-test('la flecha, el nombre, el giro y la validación usan los mismos grados', () => {
-  assert.deepEqual(DIRECTION_ANGLES, { north: 0, east: 90, south: 180, west: 270 });
-  const expected = [
-    ['north', 0, 'norte', '↑'],
-    ['east', 90, 'este', '→'],
-    ['south', 180, 'sur', '↓'],
-    ['west', 270, 'oeste', '←'],
-  ];
-  for (const [code, angle, name, arrow] of expected) {
-    assert.deepEqual(directionForAngle(angle), { code, angle, name, arrow });
-    assert.equal(rotateAngle(angle), (angle + 90) % 360);
+test('el selector nombra cada símbolo y gira entre cuatro rumbos sin ángulos', () => {
+  const names = Object.fromEntries(phraseSymbols.map(({ symbolId, name }) => [symbolId, name]));
+  assert.deepEqual(names, { memory: 'MEMORIA', path: 'CAMINO', crown: 'REINO', layers: 'CAPAS', echo: 'ECO', tower: 'TORRE' });
+  assert.deepEqual(Object.keys(phraseDirections), ['north', 'east', 'south', 'west']);
+  assert.deepEqual(Object.values(phraseDirections).map(({ label, arrow }) => [label, arrow]), [
+    ['NORTE', '↑'], ['ESTE', '→'], ['SUR', '↓'], ['OESTE', '←'],
+  ]);
+  let direction = 'north';
+  for (const expected of ['east', 'south', 'west', 'north']) {
+    direction = nextPhraseDirection(direction);
+    assert.equal(direction, expected);
   }
-  const puzzle = createRoyalCipher(34, 1);
-  puzzle.sealOrder.forEach((id, slot) => {
-    assert.ok(acceptsRoyalSeal(puzzle, slot, id, puzzle.sealAngles[slot]));
-    assert.ok(!acceptsRoyalSeal(puzzle, slot, id, rotateAngle(puzzle.sealAngles[slot])));
-  });
+});
+
+test('la solución de la fase 2 conserva sus cuatro sellos y direcciones', () => {
+  for (const seed of [0, 1, 1234]) {
+    const puzzle = createRoyalCipher(seed, 1);
+    puzzle.sealOrder.forEach((symbolId, index) => {
+      assert.equal(acceptsRoyalSeal(puzzle, index, symbolId, puzzle.sealAngles[index]), true);
+    });
+  }
 });

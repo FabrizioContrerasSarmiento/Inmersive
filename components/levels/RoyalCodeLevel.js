@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ChapterScene from "@/components/ChapterScene";
 import LevelFrame from "@/components/levels/LevelFrame";
+import RoyalPhrasePhase from "@/components/levels/RoyalPhrasePhase";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import { useNarrator } from "@/components/NarratorManager";
 import useLevelSession from "@/hooks/useLevelSession";
-import { acceptsRoyalPhrase, acceptsRoyalSeal, cipherSigns, createRoyalCipher, directionForAngle, rotateAngle } from "@/lib/royalCipher";
+import { acceptsRoyalSeal, cipherSigns, createRoyalCipher, directionForAngle, rotateAngle } from "@/lib/royalCipher";
 
 const titles = ["La clave de las marcas", "Los sellos del decreto", "La frase escondida"];
 const sealVerses = ["Aquello que recordó la primera runa", "Aquello que guardó el corazón", "Aquello que abrió el bosque", "Aquello que rige las torres"];
@@ -95,81 +96,6 @@ function SealPhase({ puzzle, onCorrect, onWrong }) {
   </div>;
 }
 
-function PhrasePhase({ puzzle, onCorrect, onWrong }) {
-  const phraseRef = useRef(null);
-  const dragRef = useRef(null);
-  const [drag, setDrag] = useState(null);
-  const [angles, setAngles] = useState(() => Object.fromEntries(puzzle.pieces.map((item) => [item.id, item.initialAngle])));
-  const anglesRef = useRef(angles);
-  const [selected, setSelected] = useState(null);
-  const [slots, setSlots] = useState([null, null, null]);
-  const slotsRef = useRef(slots);
-  const [note, setNote] = useState("La inscripción conserva el orden, la muesca revela el sentido.");
-  function rotate(id) {
-    const next = { ...anglesRef.current, [id]: rotateAngle(anglesRef.current[id]) };
-    anglesRef.current = next;
-    setAngles(next);
-  }
-  function place(index, id = selected) {
-    if (!id) return;
-    const next = slotsRef.current.map((item, at) => at === index ? id : item);
-    slotsRef.current = next;
-    setSlots(next);
-    setSelected(id);
-  }
-  function down(event, id) {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { id, x: event.clientX, y: event.clientY };
-    setDrag({ id, dx: 0, dy: 0 });
-  }
-  function move(event) {
-    const active = dragRef.current;
-    if (active?.id !== event.currentTarget.dataset.seal) return;
-    setDrag({ id: active.id, dx: event.clientX - active.x, dy: event.clientY - active.y });
-  }
-  function up(event) {
-    const active = dragRef.current;
-    if (active?.id !== event.currentTarget.dataset.seal) return;
-    dragRef.current = null;
-    setDrag(null);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    const target = [...(phraseRef.current?.querySelectorAll("[data-index]") ?? [])].find((item) => {
-      const box = item.getBoundingClientRect();
-      return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-    });
-    if (target) place(Number(target.dataset.index), active.id);
-    else setSelected(active.id);
-  }
-  function cancel(event) {
-    dragRef.current = null;
-    setDrag(null);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-  }
-  function submit() {
-    const answer = slotsRef.current.map((id) => ({ id, angle: anglesRef.current[id] }));
-    if (answer.some((item) => !item.id)) { setNote("Faltan signos en la frase."); return; }
-    if (acceptsRoyalPhrase(answer)) { onCorrect(); return; }
-    onWrong(); setNote("La frase no despierta. Revisá el orden y las muescas antes del próximo intento.");
-  }
-  const orderVerse = "El recuerdo siguió al sol que se pone; el sendero buscó la primera luz; la corona veló bajo la estrella inmóvil.";
-  return <div className="cipher-workspace cipher-workspace--phrase">
-    <div className="cipher-verse"><span>{titles[2]}</span><p>{orderVerse}</p><small>Tres signos abren una sola frase</small></div>
-    <div className="cipher-phrase" role="group" aria-label="Descifrar la frase del decreto">
-      <p>LA ___ ABRE EL ___ AL ___</p>
-      <div ref={phraseRef} className="cipher-phrase-slots">{slots.map((id, index) => <button type="button" key={index} data-index={index} data-piece={id ?? ""} data-angle={id ? angles[id] : ""} onClick={() => place(index)} aria-label={`Palabra ${index + 1}. ${id ? `Símbolo ${puzzle.pieces.find((piece) => piece.id === id)?.glyph}, muesca colocada al ${directionForAngle(angles[id]).name}` : "Vacía"}`}>
-        {id ? <span className="cipher-phrase-placed" style={{ "--seal-turn": `${angles[id]}deg` }}>{puzzle.pieces.find((piece) => piece.id === id)?.glyph}<i aria-hidden="true" /></span> : <span className="cipher-phrase-empty">◇</span>}
-        {id && <small className="cipher-phrase-choice">Colocada: <DirectionMark angle={angles[id]} /></small>}
-      </button>)}</div>
-    </div>
-    <div className="cipher-phrase-tray" role="group" aria-label="Signos para la frase">
-      {puzzle.pieces.map((piece) => <div key={piece.id} className="cipher-seal-seat"><button type="button" className="cipher-seal" data-seal={piece.id} data-selected={selected === piece.id} style={{ "--seal-turn": `${angles[piece.id]}deg`, "--drag-x": `${drag?.id === piece.id ? drag.dx : 0}px`, "--drag-y": `${drag?.id === piece.id ? drag.dy : 0}px` }} aria-label={`Seleccionar o arrastrar símbolo ${piece.glyph}. Girar con R.`} onPointerDown={(event) => down(event, piece.id)} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onClick={() => setSelected(piece.id)} onKeyDown={(event) => { if (event.key.toLowerCase() === "r") { event.preventDefault(); rotate(piece.id); } }}><span>{piece.glyph}<i aria-hidden="true" /></span></button><button type="button" className="cipher-turn" aria-label={`Girar símbolo ${piece.glyph}`} onClick={() => rotate(piece.id)}>↻</button></div>)}
-    </div>
-    <button type="button" className="paper-tag cipher-submit" onClick={submit}>Leer el decreto →</button>
-    <p className="cipher-note" role="status">{note}</p>
-  </div>;
-}
-
 export default function RoyalCodeLevel({ level, checkpoint = 0, onCheckpoint, onComplete }) {
   const { state, send } = useLevelSession({ checkpoint, phases: 3, attempts: 3, marksByStage: [4, 4, 1], cooldownMs: 250 });
   const puzzle = useMemo(() => createRoyalCipher(state.seed, state.stage), [state.seed, state.stage]);
@@ -203,7 +129,7 @@ export default function RoyalCodeLevel({ level, checkpoint = 0, onCheckpoint, on
   const phrasePlaying = state.stage === 2 && state.status === "playing";
   return <LevelFrame level={level} session={state} backdrop={<><ChapterScene chapterId="duloc" state={state} onAction={noop} /><div className="cipher-veil" aria-hidden="true" /></>} layout={phrasePlaying ? "flow" : undefined} compactDialogue={phrasePlaying} onHint={hint} canRequestHint={state.failures >= 2} hint={hintText} instructions="Primero relacioná marcas con recuerdos de los niveles anteriores. Después arrastrá o seleccioná sellos y colocá cada uno en su verso, girando la muesca con R o ↻. Por último armá la frase con tres signos y su orientación; Enter o Espacio activan los controles. Hay tres intentos por fase, y las fases superadas quedan guardadas.">
     {state.status === "waiting" && <div className="lantern-rest cipher-rest"><span aria-hidden="true">§</span><h2>{titles[state.stage]}</h2><p>La tinta conserva señales del pantano, las capas y el bosque.</p><button type="button" className="paper-tag" onClick={begin}>Desplegar el decreto</button>{checkpoint > 0 && <small>Las inscripciones anteriores quedaron guardadas.</small>}</div>}
-    {state.status === "playing" && <div key={state.revision}>{state.stage === 0 ? <SymbolPhase puzzle={puzzle} progress={state.marks} onCorrect={correct} onWrong={wrong} /> : state.stage === 1 ? <SealPhase puzzle={puzzle} onCorrect={correct} onWrong={wrong} /> : <PhrasePhase puzzle={puzzle} onCorrect={correct} onWrong={wrong} />}</div>}
+    {state.status === "playing" && <div key={state.revision}>{state.stage === 0 ? <SymbolPhase puzzle={puzzle} progress={state.marks} onCorrect={correct} onWrong={wrong} /> : state.stage === 1 ? <SealPhase puzzle={puzzle} onCorrect={correct} onWrong={wrong} /> : <RoyalPhrasePhase puzzle={puzzle} onCorrect={correct} onWrong={wrong} />}</div>}
     {state.status === "checkpoint" && <div className="lantern-rest cipher-rest" role="status"><span aria-hidden="true">✧</span><h2>La tinta se ordena</h2><p>Queda otra inscripción bajo la cera real.</p><button type="button" className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); say(level.id, "intro", "Leé despacio. Cada signo tiene su lugar y cada muesca su rumbo."); }}>Desplegar la siguiente hoja →</button></div>}
   </LevelFrame>;
 }
