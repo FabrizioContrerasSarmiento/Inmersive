@@ -4,12 +4,12 @@ import { useRef, useState } from "react";
 import { fitsMirrorShard, mirrorShards, shardGlyphs } from "@/lib/mirrorPuzzle";
 import Shard from "./Shard";
 
-export default function MirrorAssembly({ puzzle, onCorrect, onWrong, onRotate }) {
+export default function MirrorAssembly({ puzzle, onCorrect, onWrong, onRotate, onReflect }) {
   const board = useRef(null), dragRef = useRef(null), fitted = useRef(new Set());
   const [placed, setPlaced] = useState([]), [selected, setSelected] = useState(null), [drag, setDrag] = useState(null);
   const [turns, setTurns] = useState(() => Object.fromEntries(puzzle.pieces.map((piece) => [piece.id, piece.turn])));
   const [note, setNote] = useState("Seguí los bordes de la fractura y orientá cada signo hacia arriba.");
-  function rotate(id) { setTurns((current) => ({ ...current, [id]: (current[id] + 1) % 4 })); onRotate(); }
+  function rotate(id) { setTurns((current) => ({ ...current, [id]: (current[id] + 1) % 4 })); onReflect?.(((turns[id] + 1) % 4 - 1.5) * 1.2); onRotate(); }
   function place(id, slot) {
     if (!id || fitted.current.has(id) || placed.includes(slot)) return;
     if (!fitsMirrorShard(id, slot, turns[id])) { onWrong(); setNote("Los bordes no coinciden. El fragmento vuelve a tu mano."); return; }
@@ -23,6 +23,7 @@ export default function MirrorAssembly({ puzzle, onCorrect, onWrong, onRotate })
   function move(event) {
     const active = dragRef.current; if (!active) return;
     setDrag({ id: active.id, dx: event.clientX - active.x, dy: event.clientY - active.y });
+    onReflect?.(Math.max(-3, Math.min(3, (event.clientX - active.x) / 80)));
   }
   function up(event) {
     const active = dragRef.current; if (!active) return;

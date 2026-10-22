@@ -31,6 +31,8 @@ export default function MirrorLevel({ level, checkpoint = 0, onCheckpoint, onCom
   const { say } = useNarrator();
   const { playSound } = useNarrative();
   const [hint, setHint] = useState("");
+  // A visual reflection of the held shard; never used by puzzle validation.
+  const [reflectionAngle, setReflectionAngle] = useState(0);
   useEffect(() => { const timer = window.setTimeout(() => say(level.id, "intro"), 30); return () => window.clearTimeout(timer); }, [level.id, say]);
   function begin() { const seed = window.crypto.getRandomValues(new Uint32Array(1))[0]; send({ type: "start", seed }); say(level.id, "intro", whispers[state.stage]); }
   function correct() {
@@ -48,13 +50,13 @@ export default function MirrorLevel({ level, checkpoint = 0, onCheckpoint, onCom
   }
   function requestHint() { setHint(hints[state.stage]); say(level.id, "hint", hints[state.stage]); }
   return <LevelFrame level={level} session={state} onHint={requestHint} canRequestHint={state.failures >= 2 || state.stage === 1} hint={hint} instructions={instructions[state.stage]}>
-    <ChapterScene chapterId="castillo" state={{ angle: state.status === "complete" ? 2 : 0, solved: state.status === "complete" }} onAction={noop} />
+    <ChapterScene chapterId="castillo" state={{ ...state, angle: reflectionAngle }} onAction={noop} />
     <div className="mirror-veil" aria-hidden="true" />
     {state.status === "waiting" && <div className="lantern-rest"><span aria-hidden="true">◈</span><h2>{titles[state.stage]}</h2><p>{instructions[state.stage]}</p><button type="button" className="paper-tag" onClick={begin}>Escuchar al espejo</button>{checkpoint > 0 && <small>Los recuerdos anteriores quedaron guardados.</small>}</div>}
     {state.status === "playing" && <div key={state.revision} className="mirror-workspace" data-phase={state.stage + 1}>
       {state.stage === 0 && <MirrorSearch puzzle={puzzle} seed={state.seed} onCorrect={correct} onWrong={wrong} />}
       {state.stage === 1 && <MirrorCapture puzzle={puzzle} onCorrect={correct} />}
-      {state.stage === 2 && <MirrorAssembly puzzle={puzzle} onCorrect={correct} onWrong={wrong} onRotate={() => playSound("mirrorStep", state.marks)} />}
+      {state.stage === 2 && <MirrorAssembly puzzle={puzzle} onCorrect={correct} onWrong={wrong} onReflect={setReflectionAngle} onRotate={() => playSound("mirrorStep", state.marks)} />}
     </div>}
     {state.status === "checkpoint" && <div className="lantern-rest" role="status"><span aria-hidden="true">✧</span><h2>{titles[state.stage]}</h2><p>{instructions[state.stage]}</p><button type="button" className="paper-tag" onClick={() => { send({ type: "continue" }); playSound("paper"); say(level.id, "intro", whispers[state.stage]); }}>Seguir restaurando el espejo →</button></div>}
   </LevelFrame>;

@@ -3,16 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { chapters } from "@/data/chapters";
 import { useProgress } from "@/hooks/useProgress";
 import AuthPanel from "@/components/AuthPanel";
-import FireflyLevel from "@/components/levels/FireflyLevel";
-import OnionLevel from "@/components/levels/OnionLevel";
-import ForestLevel from "@/components/levels/ForestLevel";
-import GuardLevel from "@/components/levels/GuardLevel";
-import RoyalCodeLevel from "@/components/levels/RoyalCodeLevel";
-import TowerLevel from "@/components/levels/TowerLevel";
-import MirrorLevel from "@/components/levels/MirrorLevel";
 import RewardParchment from "@/components/levels/RewardParchment";
 import { levelById } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
@@ -20,6 +14,15 @@ import BookScene from "@/components/BookScene";
 import RealmMap from "@/components/RealmMap";
 import FinalScene from "@/components/FinalScene";
 import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
+
+const loading = () => <p className="realm-loading" role="status">El reino despierta…</p>;
+const FireflyLevel = dynamic(() => import("@/components/levels/FireflyLevel"), { loading });
+const OnionLevel = dynamic(() => import("@/components/levels/OnionLevel"), { loading });
+const ForestLevel = dynamic(() => import("@/components/levels/ForestLevel"), { loading });
+const GuardLevel = dynamic(() => import("@/components/levels/GuardLevel"), { loading });
+const RoyalCodeLevel = dynamic(() => import("@/components/levels/RoyalCodeLevel"), { loading });
+const TowerLevel = dynamic(() => import("@/components/levels/TowerLevel"), { loading });
+const MirrorLevel = dynamic(() => import("@/components/levels/MirrorLevel"), { loading });
 
 export default function Experience({ initialChapterId = null, view = "portada" }) {
   const { playSound, navigate } = useNarrative();

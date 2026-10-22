@@ -119,7 +119,7 @@ export default function GuardLevel({ level, checkpoint = 0, onCheckpoint, onComp
   }
   function hint() { setHintRequested(true); say(level.id, "hint", "Las hojas señalan escondites. Contá el giro de cada antorcha antes de pisar el patio."); }
   return <LevelFrame level={level} session={state} onHint={hint} canRequestHint={state.failures >= 2} hint={hintRequested ? "Quedate bajo una hoja mientras gira la luz; los objetos con círculo hacen ruido." : ""} instructions="Atravesá tres sectores hasta la puerta real. WASD, flechas, mouse o controles táctiles mueven una baldosa. Las antorchas giran a ritmo fijo y su luz anuncia dónde miran; una hoja marca escondite, un círculo hace ruido. Si te ven, volvés al inicio del sector. Tras dos fallos podés pedir una pista.">
-    <ChapterScene chapterId="duloc" state={state} onAction={noop} />
+    <ChapterScene chapterId="guardias" state={state} onAction={noop} />
     <div className="guard-veil" aria-hidden="true" />
     {state.status === "waiting" && <div className="lantern-rest guard-rest"><span aria-hidden="true">♜</span><h2>{titles[state.stage]}</h2><p>Tres patios separan la puerta del sello. Esperá el giro de la antorcha.</p><button type="button" className="paper-tag" onClick={begin}>Cruzar la primera sombra</button>{checkpoint > 0 && <small>Los patios anteriores quedaron guardados.</small>}</div>}
     {state.status === "playing" && <GuardBoard key={state.revision} sector={guardSectors[state.stage]} stage={state.stage} seed={state.seed} onCaught={caught} onExit={exit} onNoise={() => playSound("symbolWrong")} onMove={() => playSound("paper")} />}

@@ -10,7 +10,7 @@ import StoryCursor from "@/components/StoryCursor";
 const NarrativeContext = createContext(null);
 export const useNarrative = () => useContext(NarrativeContext);
 const journeyFor = (href) => levelForPath(href)?.world || "book";
-const sceneFor = (pathname) => levelForPath(pathname)?.world || (pathname === "/" ? "portada" : "book");
+const sceneFor = (pathname) => levelForPath(pathname)?.world || (pathname === "/final" ? "pantano" : pathname === "/" ? "portada" : "book");
 
 export default function NarrativeRuntime({ children }) {
   const router = useRouter();
@@ -22,6 +22,7 @@ export default function NarrativeRuntime({ children }) {
   const audio = useRef(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundUnavailable, setSoundUnavailable] = useState(false);
+  const [portalArrival, setPortalArrival] = useState(null);
 
   useEffect(() => {
     const engine = createStoryAudio(); audio.current = engine;
@@ -34,9 +35,11 @@ export default function NarrativeRuntime({ children }) {
     return available;
   }, []);
   function toggleSound() { void enableSound(!soundEnabled); }
-  const navigate = useCallback((href) => {
+  const navigate = useCallback((href, options = {}) => {
     if (pending.current) return;
     if (new URL(href, location.origin).pathname === location.pathname) return;
+    if (options.throughPortal) { setPortalArrival(href); router.push(href); return; }
+    setPortalArrival(null);
     const journey = journeyFor(href);
     playSound(`travel${journey[0].toUpperCase()}${journey.slice(1)}`);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { router.push(href); return; }
@@ -115,7 +118,7 @@ export default function NarrativeRuntime({ children }) {
     return () => media.revert();
   }, [pathname]);
 
-  return <NarrativeContext.Provider value={{ playSound, navigate, soundEnabled, enableSound }}>
+  return <NarrativeContext.Provider value={{ playSound, navigate, soundEnabled, enableSound, portalArrival }}>
     {children}
     <div className="page-curtain" ref={curtain} aria-hidden="true"><span /><span /><span /></div>
     <StoryCursor />

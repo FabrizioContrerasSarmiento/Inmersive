@@ -129,7 +129,7 @@ export default function ForestLevel({ level, checkpoint = 0, onCheckpoint, onCom
     say(level.id, "hint", `El árbol más viejo inclina una rama hacia el ${nextDirection}.`);
   }
   return <LevelFrame level={level} session={state} onHint={requestHint} canRequestHint={state.failures >= 2} hint={hint} instructions="Observá el camino mientras brilla. Cuando caiga la noche, avanzá a una piedra vecina con WASD, flechas, mouse o los controles táctiles. Una rama falsa te devuelve al último claro guardado. Después de dos fallos en el mismo tramo podés pedir una pista.">
-    <ChapterScene chapterId="luciernagas" state={state} onAction={noop} />
+    <ChapterScene chapterId="bosque" state={{ ...state, stageTarget: trail.path.length - 1 }} onAction={noop} />
     <div className="forest-veil" aria-hidden="true" />
     {state.status === "waiting" && <div className="lantern-rest forest-rest"><span aria-hidden="true">♧</span><h2>{stageNames[state.stage]}</h2><p>La luz mostrará el sendero unos segundos. Recordá sus giros antes de entrar en la oscuridad.</p><button className="paper-tag" onClick={begin}>Encender el sendero</button>{checkpoint > 0 && <small>El último claro quedó guardado.</small>}</div>}
     {state.status === "playing" && <ForestField key={state.revision} trail={trail} state={state} onStep={step} />}

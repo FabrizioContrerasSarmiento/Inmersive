@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { levels, mapConfig, canVisitLevel } from "@/data/levels";
@@ -9,11 +10,14 @@ import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
 import { completionSummary } from "@/lib/levelCompletion";
 
 const destinationMarks = { luciernagas: "LUCIÉRNAGAS", pantano: "CEBOLLA", bosque: "BOSQUE", guardias: "GUARDIAS", duloc: "PERGAMINO", torre: "TORRE", castillo: "ESPEJO" };
+const RealmPortal = dynamic(() => import("@/components/RealmPortal"), { ssr: false, loading: () => <p className="portal-loading" role="status">El umbral despierta…</p> });
 
 export default function RealmMap({ completedLevels }) {
   const [announcement, setAnnouncement] = useState("");
   const [activeBlocked, setActiveBlocked] = useState("");
-  const { navigate, playSound } = useNarrative();
+  const { playSound } = useNarrative();
+  const [portalLevel, setPortalLevel] = useState(null);
+  const closePortal = useCallback(() => setPortalLevel(null), []);
   const current = DEBUG_UNLOCK_LEVELS ? null : levels[completedLevels.length];
   const { recoveredCount, allLevelsCompleted } = completionSummary(completedLevels);
   function labelFor(level) {
@@ -49,7 +53,7 @@ export default function RealmMap({ completedLevels }) {
         const style = Object.fromEntries(Object.entries(level.hotspot).map(([key, value]) => [key, `${value}%`]));
         const shared = { className: "map-hotspot level-hotspot", style, "data-chapter": level.id, "data-tooltip": tooltip, "data-cursor": unlocked ? done ? "REJUGAR" : "VIAJAR" : done ? "RECORDADO" : "SELLADO", "data-revealed": activeBlocked === level.id };
         return <button key={level.id} {...shared} type="button" aria-disabled={unlocked ? undefined : "true"} aria-label={tooltip} onClick={() => {
-          if (unlocked) { navigate(level.href); return; }
+          if (unlocked) { setPortalLevel(level); return; }
           setAnnouncement(tooltip); setActiveBlocked(level.id); playSound("seal");
         }}>
           {unlocked ? <span className="map-current-mark" aria-hidden="true">{done ? "REJUGAR" : "ENTRAR"} · {destinationMarks[level.id]}</span> : <span className="map-lock" aria-hidden="true">{done ? "❧" : "SELLADO"}</span>}
@@ -59,5 +63,6 @@ export default function RealmMap({ completedLevels }) {
     {current && !current.ready && <p className="map-continuation">El rastro quedó guardado. «{current.title}» continúa en la próxima entrega.</p>}
     {allLevelsCompleted && <Link href="/final" className="map-epilogue ink-action">Abrir el epílogo →</Link>}
     <p className="visually-hidden" role="status" aria-live="polite">{announcement}</p>
+    {portalLevel && canVisitLevel(portalLevel.id, completedLevels) && <RealmPortal level={portalLevel} onClose={closePortal} />}
   </section>;
 }

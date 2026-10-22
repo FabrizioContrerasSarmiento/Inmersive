@@ -113,6 +113,17 @@ p { line-height: 1.65; }
 .final-stage canvas { display: block; width: 100%; height: 100%; }
 .final-return { position: absolute; z-index: 16; left: 50%; bottom: max(21px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 8px 10px; color: #ead4a1; background: #18231ce0; border: 1px solid #b49a654f; font: 12px var(--font-marcellus), Georgia, serif; text-decoration: none; white-space: nowrap; }
 .final-return:hover, .final-return:focus-visible { border-color: #e1c484; background: #253324; }
+.final-open { position: absolute; z-index: 16; left: 50%; bottom: 80px; transform: translateX(-50%); color: #f2dbad; padding: 10px 16px; min-height: 44px; text-shadow: 0 2px 8px #000; background: #18231cbd; border-bottom: 1px solid #b59a6659; white-space: nowrap; }
+.final-open:disabled { opacity: 1; color: #d1c39c; }
+.realm-loading { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; background: #111c16; color: #e9d6a4; }
+.lantern-rest { text-shadow: 0 2px 8px #000, 0 0 22px #000; }
+.lantern-rest::before { content: ''; position: absolute; z-index: -1; inset: -16%; background: radial-gradient(ellipse, #0e1817de, #0b171385 40%, transparent 72%); pointer-events: none; }
+.cipher-decree, .cipher-parchment { box-shadow: inset 0 0 34px #24171066, 0 12px 0 -5px #3a2b1e, 0 16px 22px #0007; border-color: #c1a56a; }
+.cipher-seal { box-shadow: inset 2px 3px 3px #ffe2a230, inset -3px -4px 6px #0008, 0 5px 8px #0007; }
+.cipher-slot[data-filled='true'] { box-shadow: inset 0 0 16px #d0ac5042, 0 0 10px #d0ac5029; }
+.level-chamber[data-feedback='wrong'] .cipher-note { color: #ffb5a0; }
+.level-duloc .cipher-veil { background: radial-gradient(ellipse at 50% 50%, #251c13b8 22%, #080b083d 80%); }
+.level-castillo .mirror-veil, .level-torre .tower-veil { background: radial-gradient(ellipse at 50% 50%, #0b0712b5 25%, #07070c42 85%); }
 .final-reset-error { position: absolute; z-index: 17; left: 50%; bottom: 70px; width: min(360px, 85vw); transform: translateX(-50%); color: #ffe0bb; background: #39251ddf; padding: 8px 10px; text-align: center; font-size: 13px; }
 .final-fallback { position: absolute; inset: 25% 12%; display: grid; place-items: center; text-align: center; color: #f1dcae; font: clamp(22px, 4vw, 38px) var(--font-uncial), Georgia, serif; white-space: pre-line; text-shadow: 0 2px 12px #000; }
 .wax-seal { display: grid; place-items: center; flex-shrink: 0; width: 74px; height: 74px; margin-bottom: 22px; border-radius: 48% 52% 43% 50%; border: 5px double #a46749; background: #713e2c; color: #d5ad78; box-shadow: 2px 4px 5px #0004; font-size: 38px; }
@@ -216,6 +227,28 @@ p { line-height: 1.65; }
 /* Each location has its own full-viewport world and a small, readable inscription. */
 .chapter-chamber, .chapter-world { position: absolute; inset: 0; }
 .chapter-world canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.chapter-canvas { position: absolute; inset: 0; }
+.level-chamber .chapter-canvas canvas { pointer-events: auto; }
+.realm-inspection { position: fixed; z-index: 24; left: 16px; bottom: 60px; width: min(290px, calc(100vw - 32px)); color: #e1d2a9; pointer-events: auto; font: 13px var(--font-fell), Georgia, serif; }
+.realm-inspection summary { width: max-content; padding: 8px 11px; background: #152018e8; border-bottom: 1px solid #ba9b5d80; cursor: pointer; font: 11px var(--font-marcellus), Georgia, serif; }
+.realm-inspection[open] { padding: 10px; background: #172017f5; border: 1px solid #b19b6455; box-shadow: 0 10px 40px #0009; }
+.realm-view-controls, .realm-detail-controls { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.realm-inspection button { min-height: 44px; padding: 7px 9px; border: 1px solid #98805260; color: #ead6a1; background: #3a362650; font-size: 11px; }
+.realm-inspection p { margin: 8px 0 0; min-height: 2.5em; font-size: 14px; }
+.realm-portal { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; background: #070c0cdb; isolation: isolate; }
+.portal-vision { position: absolute; width: min(850px, 88vw); height: 82svh; top: 2svh; overflow: hidden; border-radius: 48% 48% 18% 18%; border: 2px solid #b7955a8c; box-shadow: 0 0 60px #72914b24, inset 0 0 40px #000; transition: width .9s ease-in, height .9s ease-in, top .9s ease-in, border-radius .9s ease-in; }
+.realm-portal[data-realm='duloc'] .portal-vision { border-radius: 48% 48% 5% 5%; }
+.realm-portal[data-realm='castillo'] .portal-vision { border: 5px double #af9b77; border-radius: 48%; box-shadow: 0 0 80px #a1b3d42b; }
+.realm-portal[data-travelling='true'] .portal-vision { top: 0; width: 100vw; height: 100svh; border-radius: 0; }
+.portal-inscription { position: absolute; z-index: 3; bottom: 3svh; width: min(600px, 90vw); padding: 16px; text-align: center; color: #ead9ac; background: radial-gradient(ellipse, #121c15f2 35%, transparent 72%); text-shadow: 0 2px 6px #000; }
+.portal-inscription > span { font: 11px var(--font-marcellus), Georgia, serif; }
+.portal-inscription h2 { margin: 5px 0; font-size: clamp(20px, 2.6vw, 30px); }
+.portal-inscription p { margin: 6px 0; font-style: italic; }
+.portal-inscription > div { display: flex; justify-content: center; gap: 28px; }
+.portal-inscription button { min-height: 44px; }
+.portal-loading { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; margin: 0; background: #0e1a14ed; color: #e6d6a9; }
+@media (max-width: 700px) { .portal-vision { width: 96vw; height: 78svh; } .portal-inscription { bottom: 7svh; } .realm-inspection { bottom: 66px; left: 8px; } }
+@media (prefers-reduced-motion: reduce) { .portal-vision { transition: none; } }
 .chapter-chamber::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#080a085c, transparent 27%, transparent 65%, #060906d9); }
 .chapter-inscription { position: absolute; z-index: 7; top: 12%; left: 6%; pointer-events: none; max-width: 300px; }
 .chapter-inscription .folio { color: #d7bb7d; }
