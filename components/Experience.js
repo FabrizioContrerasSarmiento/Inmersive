@@ -29,15 +29,15 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   const [resetting, setResetting] = useState(false);
   const [bookOpened, setBookOpened] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
-  const [awardedLevel, setAwardedLevel] = useState(null);
+  const [award, setAward] = useState(null);
   const completionRef = useRef(false);
   const [leaf, setLeaf] = useState(0);
   const { authError, authLoading, authUser, continueAsGuest, discovered, mapCompletedLevels, canEnterLevel, adventureComplete, completeLevel, checkpoints, saveCheckpoint, storageAvailable, firebaseConfigured, ready, resetExperience, signInWithGoogle, startAtCover, submitEmail, syncState } = useProgress();
   const level = levelById(initialChapterId);
   const currentView = level ? "chapter" : view;
   const complete = adventureComplete;
-  const blockedRoute = (currentView === "chapter" && !canEnterLevel(level.id) && !celebrating) || (currentView === "final" && !complete && !DEBUG_UNLOCK_LEVELS);
-  const checkingCloud = firebaseConfigured && syncState === "connecting";
+  const blockedRoute = (currentView === "chapter" && !canEnterLevel(level.id) && !celebrating) || (currentView === "final" && !complete);
+  const checkingCloud = !DEBUG_UNLOCK_LEVELS && firebaseConfigured && syncState === "connecting";
   const selected = chapters[leaf];
   const showStoryChrome = !["portada", "prologo", "mapa"].includes(currentView);
 
@@ -49,7 +49,8 @@ export default function Experience({ initialChapterId = null, view = "portada" }
     if (completionRef.current || !level || level.id !== id || !canEnterLevel(id)) return;
     completionRef.current = true;
     setCelebrating(true);
-    if (completeLevel(id)) setAwardedLevel(id);
+    const result = completeLevel(id);
+    if (result.completed) setAward({ levelId: id, continueTo: result.allLevelsCompleted ? "/final" : "/mapa" });
     else { completionRef.current = false; setCelebrating(false); }
   }
 
@@ -106,7 +107,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
       </section>}
 
       {currentView === "final" && <FinalScene onRestart={handleReset} resetting={resetting} resetError={resetError} />}
-      {awardedLevel && <RewardParchment levelId={awardedLevel} onContinue={navigate} />}
+      {award && <RewardParchment levelId={award.levelId} continueTo={award.continueTo} onContinue={navigate} />}
       {!storageAvailable && <p className="storage-warning" role="status">El navegador no permite guardar aquí. Mantené esta pestaña abierta para conservar tu avance.</p>}
       {authOpen && <AuthPanel authError={authError} authLoading={authLoading} onClose={() => setAuthOpen(false)} onContinueAsGuest={continueAsGuest} onGoogle={signInWithGoogle} onSubmitEmail={submitEmail} user={authUser} />}
     </main>

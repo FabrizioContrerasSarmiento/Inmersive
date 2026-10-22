@@ -18,7 +18,7 @@ function RewardSymbol({ type }) {
   return <svg className="reward-symbol" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round">{shapes[type]}</g></svg>;
 }
 
-export default function RewardParchment({ levelId, onContinue }) {
+export default function RewardParchment({ levelId, continueTo = "/mapa", onContinue }) {
   const reward = levelRewards[levelId];
   const overlay = useRef(null);
   const button = useRef(null);
@@ -53,7 +53,7 @@ export default function RewardParchment({ levelId, onContinue }) {
   function continueStory() {
     if (used.current) return;
     used.current = true;
-    onContinue(levelId === "castillo" ? "/final" : "/mapa");
+    onContinue(continueTo);
   }
   return <div ref={overlay} className="reward-overlay" role="dialog" aria-modal="true" aria-labelledby="reward-title" aria-describedby="reward-phrase">
     <div className="reward-parchment">

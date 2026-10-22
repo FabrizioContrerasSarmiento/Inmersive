@@ -16,6 +16,7 @@ import { levels, canVisitLevel } from "@/data/levels";
 import { STORAGE_KEY, emptyProgress, normalizeProgress, mergeProgress, collectedClues, completeProgress, checkpointProgress } from "@/lib/progressModel";
 import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
 import { DEBUG_PROGRESS_KEY, emptyDebugProgress, normalizeDebugProgress, completeDebugProgress, checkpointDebugProgress } from "@/lib/debugProgress";
+import { completionSummary } from "@/lib/levelCompletion";
 import { getFirebaseServices, hasFirebaseConfig } from "@/lib/firebase";
 
 const ProgressContext = createContext(null);
@@ -109,7 +110,7 @@ function useProgressState() {
   useEffect(() => {
     const savedDebug = DEBUG_UNLOCK_LEVELS ? readDebug() : null;
     if (savedDebug) debugRef.current = savedDebug;
-    const localProgress = readLocal();
+    const localProgress = DEBUG_UNLOCK_LEVELS ? emptyProgress() : readLocal();
     progressRef.current = localProgress;
     const stored = DEBUG_UNLOCK_LEVELS || saveLocal(localProgress);
     const hydrateLocal = window.setTimeout(() => {
@@ -146,7 +147,12 @@ function useProgressState() {
       setAuthUser(user);
       try {
         setSyncState("connecting");
-        if (!DEBUG_UNLOCK_LEVELS) await saveUserProfile(user, db);
+        if (DEBUG_UNLOCK_LEVELS) {
+          setAuthError("");
+          setSyncState("cloud");
+          return;
+        }
+        await saveUserProfile(user, db);
         if (disposed) return;
         if (pendingRemoteReset.current) {
           await saveRemote(user, resetSnapshot.current, true);
@@ -161,11 +167,6 @@ function useProgressState() {
         const merged = mergeProgress(progressRef.current, remoteProgress);
         progressRef.current = merged;
         setProgress(merged);
-        if (DEBUG_UNLOCK_LEVELS) {
-          setAuthError("");
-          setSyncState("cloud");
-          return;
-        }
         setStorageAvailable(saveLocal(merged));
         if (JSON.stringify(merged) !== JSON.stringify(remoteProgress)) await saveRemote(user, merged);
         if (disposed || observedGeneration !== generation.current) return;
@@ -185,12 +186,12 @@ function useProgressState() {
     if (DEBUG_UNLOCK_LEVELS) {
       const next = completeDebugProgress(debugRef.current, id);
       if (next !== debugRef.current) commitDebug(next);
-      return next.completedLevels.includes(id);
+      return { completed: next.completedLevels.includes(id), allLevelsCompleted: completionSummary(next.completedLevels).allLevelsCompleted };
     }
     const previous = progressRef.current;
     const next = completeProgress(previous, id);
     if (next !== previous) commit(next);
-    return next.completedLevels.includes(id);
+    return { completed: next.completedLevels.includes(id), allLevelsCompleted: completionSummary(next.completedLevels).allLevelsCompleted };
   }, [commit, commitDebug]);
 
   const saveCheckpoint = useCallback((id, stage) => {
@@ -259,16 +260,15 @@ function useProgressState() {
     finally { setAuthLoading(false); }
   }, []);
 
-  const mapCompletedLevels = useMemo(() => DEBUG_UNLOCK_LEVELS
-    ? levels.filter((level) => progress.completedLevels.includes(level.id) || debugProgress.completedLevels.includes(level.id)).map((level) => level.id)
-    : progress.completedLevels, [progress, debugProgress]);
+  const mapCompletedLevels = DEBUG_UNLOCK_LEVELS ? debugProgress.completedLevels : progress.completedLevels;
+  const { allLevelsCompleted } = useMemo(() => completionSummary(mapCompletedLevels), [mapCompletedLevels]);
   const discovered = useMemo(() => new Set(collectedClues({ completedLevels: mapCompletedLevels })), [mapCompletedLevels]);
   return {
     authError, authLoading, authUser, continueAsGuest, discovered, completeLevel, saveCheckpoint,
-    completedLevels: progress.completedLevels, mapCompletedLevels, checkpoints: DEBUG_UNLOCK_LEVELS ? debugProgress.checkpoints : progress.checkpoints,
-    currentLevel: levels[progress.completedLevels.length] || null,
-    canEnterLevel: (id) => canVisitLevel(id, progress.completedLevels),
-    adventureComplete: mapCompletedLevels.length === levels.length, storageAvailable,
+    completedLevels: mapCompletedLevels, mapCompletedLevels, checkpoints: DEBUG_UNLOCK_LEVELS ? debugProgress.checkpoints : progress.checkpoints,
+    currentLevel: levels[mapCompletedLevels.length] || null,
+    canEnterLevel: (id) => canVisitLevel(id, mapCompletedLevels),
+    adventureComplete: allLevelsCompleted, storageAvailable,
     firebaseConfigured: hasFirebaseConfig, ready, resetExperience, startAtCover: DEBUG_UNLOCK_LEVELS ? debugProgress.startAtCover : progress.startAtCover,
     signInWithGoogle, submitEmail, syncState,
   };

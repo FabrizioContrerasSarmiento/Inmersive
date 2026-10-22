@@ -6,6 +6,7 @@ import Link from "next/link";
 import { levels, mapConfig, canVisitLevel } from "@/data/levels";
 import { useNarrative } from "@/components/NarrativeRuntime";
 import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
+import { completionSummary } from "@/lib/levelCompletion";
 
 const destinationMarks = { luciernagas: "LUCIÉRNAGAS", pantano: "CEBOLLA", bosque: "BOSQUE", guardias: "GUARDIAS", duloc: "PERGAMINO", torre: "TORRE", castillo: "ESPEJO" };
 
@@ -14,6 +15,7 @@ export default function RealmMap({ completedLevels }) {
   const [activeBlocked, setActiveBlocked] = useState("");
   const { navigate, playSound } = useNarrative();
   const current = DEBUG_UNLOCK_LEVELS ? null : levels[completedLevels.length];
+  const { recoveredCount, allLevelsCompleted } = completionSummary(completedLevels);
   function labelFor(level) {
     if (completedLevels.includes(level.id)) return `${level.title}. Este rastro ya está en el libro.`;
     if (level.id === current?.id && !level.ready) return `${level.title}. Este capítulo continúa en la próxima entrega.`;
@@ -25,6 +27,19 @@ export default function RealmMap({ completedLevels }) {
     return () => window.clearTimeout(timeout);
   }, [activeBlocked]);
   return <section className="enchanted-map" aria-label="El mapa encantado">
+    <div className="map-progress" aria-label="Páginas recuperadas">
+      <p>PÁGINAS RECUPERADAS: {recoveredCount} / {levels.length}</p>
+      <ol aria-label="Estado de los siete niveles">
+        {levels.map((level) => {
+          const done = completedLevels.includes(level.id);
+          const state = done ? "completed" : canVisitLevel(level.id, completedLevels) ? "available" : "locked";
+          return <li key={level.id} className="map-progress-seal" data-state={state} data-tooltip={level.title} title={level.title} tabIndex={0} aria-label={`Nivel ${level.number}: ${level.title}, ${done ? "completado" : state === "available" ? "disponible" : "bloqueado"}`}>
+            <span className="map-progress-number">{level.number}</span>
+            <span className="map-progress-mark" aria-hidden="true">{done ? "✓" : state === "locked" ? "🔒" : "✧"}</span>
+          </li>;
+        })}
+      </ol>
+    </div>
     <div className="map-artboard" style={{ aspectRatio: mapConfig.aspectRatio }}>
       <Image className="map-art" src={mapConfig.image} alt={mapConfig.alt} fill sizes="100vw" preload />
       {levels.map((level) => {
@@ -42,7 +57,7 @@ export default function RealmMap({ completedLevels }) {
       })}
     </div>
     {current && !current.ready && <p className="map-continuation">El rastro quedó guardado. «{current.title}» continúa en la próxima entrega.</p>}
-    {!current && <Link href="/final" className="map-epilogue ink-action">Abrir el epílogo →</Link>}
+    {allLevelsCompleted && <Link href="/final" className="map-epilogue ink-action">Abrir el epílogo →</Link>}
     <p className="visually-hidden" role="status" aria-live="polite">{announcement}</p>
   </section>;
 }

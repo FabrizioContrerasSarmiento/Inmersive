@@ -73,6 +73,19 @@ p { line-height: 1.65; }
 .state-mapa { background: #090b09; }
 .state-mapa .atmosphere { box-shadow: inset 0 0 10vw #0304039c; }
 .enchanted-map { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse, #242018 0, #0b0d0b 72%); }
+.map-progress { position: absolute; z-index: 10; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); padding: 7px 12px 9px; border: 1px solid #a68c555e; border-radius: 5px 5px 14px 14px; background: linear-gradient(130deg, #332b1beb, #1d231be8 72%); box-shadow: 0 5px 24px #0009, inset 0 0 16px #c5a36314; text-align: center; }
+.map-progress p { margin: 0 0 6px; color: #e8d7a9; font: 11px/1.2 var(--font-marcellus), Georgia, serif; letter-spacing: .045em; white-space: nowrap; }
+.map-progress ol { display: flex; justify-content: center; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.map-progress-seal { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; width: 32px; height: 28px; border: 1px solid #7f755b; border-radius: 45% 48% 43% 48%; color: #d8c8a0; background: #1d231cee; font: 12px var(--font-marcellus), Georgia, serif; outline-offset: 3px; }
+.map-progress-seal[data-state='completed'] { border-color: #c5a966; color: #f1dfaa; background: radial-gradient(circle, #57724b, #293b2b); box-shadow: 0 0 9px #b7a4528a; }
+.map-progress-seal[data-state='available'] { border-color: #d7b66b; background: #564c2b; box-shadow: 0 0 11px #e1bb6652; }
+.map-progress-seal[data-state='locked'] { border-color: #5f6157; color: #a5a196; background: #222621; }
+.map-progress-mark { font-size: 10px; line-height: 1; }
+.map-progress-seal[data-state='locked'] .map-progress-mark { font-size: 9px; filter: grayscale(1); }
+.map-progress-seal::after { content: attr(data-tooltip); position: absolute; z-index: 2; top: calc(100% + 8px); left: 50%; width: max-content; max-width: 210px; padding: 5px 8px; border: 1px solid #c8aa6d8c; color: #efddb2; background: #181b16f5; font: 12px/1.2 var(--font-fell), Georgia, serif; opacity: 0; transform: translateX(-50%); pointer-events: none; }
+.map-progress-seal:is(:hover, :focus-visible)::after { opacity: 1; }
+.map-progress-seal:focus-visible { outline: 2px solid #e3ca8f; }
+@media (max-width: 700px) { .map-progress { top: max(44px, calc(env(safe-area-inset-top) + 32px)); } }
 .map-artboard { position: relative; width: min(100vw, calc(100svh * 16 / 9)); max-width: 100%; aspect-ratio: 16 / 9; max-height: 100svh; filter: drop-shadow(0 20px 45px #000b); }
 .map-art { object-fit: contain; }
 .map-hotspot { position: absolute; z-index: 7; display: block; margin: 0; padding: 0; border: 0; color: #f2d287; background: transparent; text-decoration: none; cursor: pointer; }
