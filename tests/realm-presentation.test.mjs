@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { realmPresentation, realmFor } from "../lib/realmPresentation.js";
 import { advanceSession, initialSession } from "../lib/levelSession.js";
 
-test("the onion presentation follows all seventeen placements and retains checkpoint progress", () => {
-  const rules = { phases: 3, attempts: 3, marksByStage: [5, 5, 7] };
+test("the onion presentation follows the needle and seven stitches and retains checkpoint progress", () => {
+  const rules = { phases: 3, attempts: 3, marksByStage: [1, 3, 4] };
   let session = advanceSession(initialSession(), { type: "start", seed: 5 }, rules);
   let previous = 0;
-  for (let count = 1; count <= 17; count++) {
+  for (let count = 1; count <= 8; count++) {
     session = advanceSession(session, { type: "correct" }, rules);
     const visual = realmPresentation("pantano", session);
     assert.ok(visual.progress > previous);
-    assert.equal(visual.progress, count / 17);
-    assert.equal(visual.solved, count === 17);
+    assert.equal(visual.progress, count / 8);
+    assert.equal(visual.solved, count === 8);
     previous = visual.progress;
     if (session.status === "checkpoint") session = advanceSession(session, { type: "continue" }, rules);
   }

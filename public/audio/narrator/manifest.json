@@ -30,17 +30,17 @@
     },
     "pantano": {
       "intro": {
-        "text": "Mirá sus capas un instante. Del corazón hacia afuera, cada sello guarda su lugar. Girá la muesca antes de acercarlas.",
+        "text": "Un saco encantado guarda la cebolla. Encontrá entre la paja una aguja fina, con un ojo ovalado. Después seguí sus costuras.",
         "src": null,
         "plannedSrc": "/audio/narrator/pantano-intro.ogg"
       },
       "error": {
-        "text": "Esa piel no encaja. Volvió a la mesa; las capas bien puestas siguen a salvo.",
+        "text": "La aguja salió del hilo. Volvé al ojal dorado: las costuras anteriores siguen guardadas.",
         "src": null,
         "plannedSrc": "/audio/narrator/pantano-error.ogg"
       },
       "hint": {
-        "text": "Buscá el sello que sigue en el relato y dejá la muesca mirando al norte.",
+        "text": "Los clavos tienen cabeza; la aguja tiene ojo. Su destello te orienta, incluso en silencio.",
         "src": null,
         "plannedSrc": "/audio/narrator/pantano-hint.ogg"
       },
@@ -52,17 +52,17 @@
     },
     "bosque": {
       "intro": {
-        "text": "Observá los giros mientras arde el sendero. Cuando se apague, avanzá una piedra por vez.",
+        "text": "Cuatro senderos, cuatro pulsos. A, S, D y F. Tocá cuando la luciérnaga cruce su aro; si lleva estela, sostené.",
         "src": null,
         "plannedSrc": "/audio/narrator/bosque-intro.ogg"
       },
       "error": {
-        "text": "Ese camino era falso. El último claro te espera; la ruta volverá a iluminarse.",
+        "text": "Tres ecos perdidos abrieron un camino falso. Sólo se repite este tramo; el último claro sigue guardado.",
         "src": null,
         "plannedSrc": "/audio/narrator/bosque-error.ogg"
       },
       "hint": {
-        "text": "Desde tu piedra, buscá la dirección que señaló la rama más vieja.",
+        "text": "Mirá el aro y esperá a que el centro de la luz lo cruce. En las estelas, sostené hasta el final.",
         "src": null,
         "plannedSrc": "/audio/narrator/bosque-hint.ogg"
       },
