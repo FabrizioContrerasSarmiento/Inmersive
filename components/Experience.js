@@ -13,6 +13,8 @@ import { useNarrative } from "@/components/NarrativeRuntime";
 import BookScene from "@/components/BookScene";
 import RealmMap from "@/components/RealmMap";
 import FinalScene from "@/components/FinalScene";
+import { narrativePages } from "@/data/narrativePages";
+import { preloadStoryModel } from "@/lib/storyModel";
 import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
 
 const loading = () => <p className="realm-loading" role="status">El reino despierta…</p>;
@@ -47,6 +49,13 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   useEffect(() => {
     if (ready && blockedRoute && !checkingCloud && !resetting) router.replace("/mapa");
   }, [blockedRoute, checkingCloud, ready, resetting, router]);
+
+  useEffect(() => {
+    if (!level || !ready || blockedRoute) return;
+    const page = narrativePages[level.id];
+    const image = new window.Image(); image.src = page.image;
+    void preloadStoryModel(page.model).catch(() => {});
+  }, [level, ready, blockedRoute]);
 
   function handleLevelComplete(id) {
     if (completionRef.current || !level || level.id !== id || !canEnterLevel(id)) return;

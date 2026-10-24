@@ -1,70 +1,57 @@
 "use client";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { narrativePages } from '@/data/narrativePages';
+import { levelRewards } from '@/data/levelRewards';
+import { useNarrative } from '@/components/NarrativeRuntime';
+import { useNarrator } from '@/components/NarratorManager';
+import StoryDancer from '@/components/story/StoryDancer';
 
-import { useEffect, useRef } from "react";
-import { levelRewards } from "@/data/levelRewards";
-import { useNarrative } from "@/components/NarrativeRuntime";
-import { useNarrator } from "@/components/NarratorManager";
-
-function RewardSymbol({ type }) {
-  const shapes = {
-    rune: <><circle cx="60" cy="60" r="39"/><path d="M32 78 L60 29 L88 78 M43 62 H77 M60 20 V13 M60 107 V100"/></>,
-    onion: <><path d="M60 16 C45 34 26 46 30 72 C33 95 48 105 60 105 C72 105 87 95 90 72 C94 46 75 34 60 16Z M60 17 C51 45 46 74 60 103 M60 17 C69 45 74 74 60 103 M42 37 Q60 48 78 37"/></>,
-    leaf: <><path d="M21 88 Q23 23 96 18 Q99 91 21 88Z M21 88 Q55 55 96 18 M42 65 L43 37 M60 47 L80 53"/></>,
-    seal: <><circle cx="60" cy="60" r="39"/><circle cx="60" cy="60" r="31"/><path d="M39 71 L36 48 L49 56 L60 39 L71 56 L84 48 L81 71Z M45 78 H75"/></>,
-    scroll: <><path d="M27 21 H83 Q96 21 96 33 Q96 45 84 45 H38 M84 45 V91 Q84 102 72 102 H25 Q14 102 14 90 Q14 78 26 78 H71 M25 78 V32 Q25 21 37 21 M40 56 H70 M40 65 H65"/></>,
-    shards: <><path d="M60 15 L82 42 L69 67 L55 38Z M19 54 L48 39 L53 72 L31 94Z M68 73 L87 48 L101 82 L75 104Z M55 80 L65 65 L70 107 L46 101Z"/></>,
-    mirror: <><path d="M60 13 C35 13 24 33 24 59 C24 85 35 104 60 104 C85 104 96 85 96 59 C96 33 85 13 60 13Z M60 22 C42 22 33 37 33 59 C33 81 42 95 60 95 C78 95 87 81 87 59 C87 37 78 22 60 22Z M43 82 L72 33 M51 91 L83 47"/></>,
-  };
-  return <svg className="reward-symbol" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round">{shapes[type]}</g></svg>;
-}
-
-export default function RewardParchment({ levelId, continueTo = "/mapa", onContinue }) {
-  const reward = levelRewards[levelId];
-  const overlay = useRef(null);
-  const button = useRef(null);
-  const used = useRef(false);
-  const { playSound } = useNarrative();
-  const { say } = useNarrator();
+export default function RewardParchment({ levelId, continueTo = '/mapa', onContinue }) {
+  const page = narrativePages[levelId], reward = levelRewards[levelId];
+  const entrance = useRef(null);
+  const panel = useRef(null), paper = useRef(null), continueButton = useRef(null), used = useRef(false);
+  const [paused, setPaused] = useState(false), [step, setStep] = useState(0), [zoom, setZoom] = useState(false), [imageError, setImageError] = useState(false);
+  const { playSound } = useNarrative(), { say } = useNarrator();
+  const changeStep = useCallback(() => { setStep(s => s + 1); playSound('paper'); }, [playSound]);
   useEffect(() => {
-    const panel = overlay.current;
-    const background = [...panel.parentElement.children].filter((element) => element !== panel);
-    const previous = background.map((element) => element.inert);
-    background.forEach((element) => { element.inert = true; });
-    const formerFocus = document.activeElement;
-    const timer = window.setTimeout(() => {
-      button.current?.focus();
-      say(levelId, "complete", reward.narrator);
-      playSound("reward");
-    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320);
-    const trap = (event) => {
-      if (event.key === "Tab") { event.preventDefault(); button.current?.focus(); }
-    };
-    const focus = (event) => { if (!panel.contains(event.target)) button.current?.focus(); };
-    document.addEventListener("keydown", trap);
-    document.addEventListener("focusin", focus);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("keydown", trap);
-      document.removeEventListener("focusin", focus);
-      background.forEach((element, index) => { element.inert = previous[index]; });
-      formerFocus?.focus?.();
-    };
+    const element = panel.current, former = document.activeElement;
+    const background = [...element.parentElement.children].filter(n => n !== element), inert = background.map(n => n.inert);
+    background.forEach(n => { n.inert = true; });
+    const media = gsap.matchMedia();
+    media.add('(prefers-reduced-motion: no-preference)', () => { gsap.fromTo(paper.current, { clipPath: 'inset(0 100% 0 0)', y: 15, opacity: 0 }, { clipPath: 'inset(0 0% 0 0)', y: 0, opacity: 1, duration: .75, delay: .24, ease: 'power2.out' }); });
+    const timer = setTimeout(() => { continueButton.current?.focus(); say(levelId, 'complete', reward.narrator); playSound('reward'); }, 320);
+    function trap(event) {
+      if (event.key !== 'Tab') return;
+      const buttons = [...element.querySelectorAll('button:not(:disabled)')], index = buttons.indexOf(document.activeElement);
+      event.preventDefault(); buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
+    }
+    function focus(event) { if (!element.contains(event.target)) continueButton.current?.focus(); }
+    document.addEventListener('keydown', trap); document.addEventListener('focusin', focus);
+    return () => { clearTimeout(timer); media.revert(); document.removeEventListener('keydown', trap); document.removeEventListener('focusin', focus); background.forEach((n,i) => { n.inert = inert[i]; }); former?.focus?.(); };
   }, [levelId, reward, playSound, say]);
-  function continueStory() {
-    if (used.current) return;
-    used.current = true;
-    onContinue(continueTo);
-  }
-  return <div ref={overlay} className="reward-overlay" role="dialog" aria-modal="true" aria-labelledby="reward-title" aria-describedby="reward-phrase">
-    <div className="reward-parchment">
-      <div className="reward-scroll-edge" aria-hidden="true" />
-      <span className="reward-kicker">{reward.title}</span>
-      <RewardSymbol type={reward.symbol} />
-      <h2 id="reward-title">{reward.name}</h2>
-      <p id="reward-phrase">{reward.phrase}</p>
-      <p className="reward-subtitle" aria-label="Subtítulo del narrador">{reward.narrator}</p>
-      <button ref={button} type="button" className="reward-continue" onClick={continueStory}>Continuar →</button>
-      <div className="reward-scroll-edge" aria-hidden="true" />
+  const ready = useCallback(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    entrance.current?.kill();
+    entrance.current = gsap.fromTo(paper.current?.querySelector('.story-dancer'), { opacity: 0, y: -15 }, { opacity: 1, y: 0, duration: .5, ease: 'bounce.out' });
+  }, []);
+  useEffect(() => () => entrance.current?.kill(), []);
+  return <div ref={panel} className="story-reward" role="dialog" aria-modal="true" aria-label={`Página recuperada: ${reward.name}`}>
+    <div className="story-reward-caption"><span>{reward.title} · {reward.name}</span><span className="visually-hidden">{reward.phrase}</span></div>
+    <div className="story-page-viewport" data-zoom={zoom}>
+      <div ref={paper} className="story-page" style={{ '--page-ratio': page.width / page.height }}>
+        {/* The story is embedded in the supplied illustration, never duplicated as visible HTML. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={page.image} alt={`Página narrativa ${page.number} del cuento, con ilustración y relato integrado. Usá Ampliar lectura para leerla a mayor tamaño.`} onError={() => setImageError(true)} draggable="false" />
+        {!imageError && <StoryDancer page={page} paused={paused} step={step} onStep={changeStep} onReady={ready} />}
+        {imageError && <p role="status">La ilustración no pudo cargar. Tu recompensa está guardada y podés continuar.</p>}
+      </div>
     </div>
+    <nav className="story-reward-controls" aria-label="Controles de la página narrativa">
+      <button className="ink-action" onClick={() => { setZoom(z => !z); requestAnimationFrame(() => { const viewport = paper.current?.parentElement; if (viewport) { viewport.scrollLeft = zoom ? 0 : viewport.scrollWidth - viewport.clientWidth; viewport.scrollTop = 0; } }); }} aria-pressed={zoom}>{zoom ? 'Ver página completa' : 'Ampliar lectura'}</button>
+      {page.rig !== 'static' && <><button className="ink-action" onClick={changeStep}>Otro paso · {page.character}</button><button className="ink-action" onClick={() => setPaused(p => !p)} aria-pressed={paused}>{paused ? 'Reanudar baile' : 'Pausar baile'}</button></>}
+      <button ref={continueButton} className="paper-tag" onClick={() => { if (!used.current) { used.current = true; onContinue(continueTo); } }}>Continuar →</button>
+    </nav>
+    <p className="story-reward-note">{page.rig === 'static' ? `${page.character} acompaña esta página.` : 'Tocá al personaje o elegí «Otro paso». Con movimiento reducido, conserva su pose.'}</p>
   </div>;
 }
