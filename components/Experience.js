@@ -16,6 +16,7 @@ import FinalScene from "@/components/FinalScene";
 import { narrativePages } from "@/data/narrativePages";
 import { preloadStoryModel } from "@/lib/storyModel";
 import { DEBUG_UNLOCK_LEVELS } from "@/lib/debugMode";
+import { filmContinuationDestination } from "@/data/filmFragments";
 
 const loading = () => <p className="realm-loading" role="status">El reino despierta…</p>;
 const FireflyLevel = dynamic(() => import("@/components/levels/FireflyLevel"), { loading });
@@ -62,7 +63,7 @@ export default function Experience({ initialChapterId = null, view = "portada" }
     completionRef.current = true;
     setCelebrating(true);
     const result = completeLevel(id);
-    if (result.completed) setAward({ levelId: id, continueTo: result.allLevelsCompleted ? "/final" : "/mapa" });
+    if (result.completed) setAward({ levelId: id, continueTo: filmContinuationDestination(result.allLevelsCompleted) });
     else { completionRef.current = false; setCelebrating(false); }
   }
 

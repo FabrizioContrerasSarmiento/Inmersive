@@ -19,14 +19,16 @@ export default function NarrativeRuntime({ children }) {
   const transition = useRef(null);
   const pending = useRef(false);
   const timeout = useRef(null);
+  const mediaRelease = useRef(null);
   const audio = useRef(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundUnavailable, setSoundUnavailable] = useState(false);
+  const [mediaActive, setMediaActive] = useState(false);
   const [portalArrival, setPortalArrival] = useState(null);
 
   useEffect(() => {
     const engine = createStoryAudio(); audio.current = engine;
-    return () => { engine.dispose(); audio.current = null; transition.current?.kill(); window.clearTimeout(timeout.current); };
+    return () => { engine.dispose(); audio.current = null; transition.current?.kill(); window.clearTimeout(timeout.current); window.clearTimeout(mediaRelease.current); };
   }, []);
   const playSound = useCallback((kind, detail) => { audio.current?.play(kind, detail); }, []);
   const enableSound = useCallback(async (next) => {
@@ -35,6 +37,17 @@ export default function NarrativeRuntime({ children }) {
     return available;
   }, []);
   function toggleSound() { void enableSound(!soundEnabled); }
+  const beginMedia = useCallback(() => {
+    window.clearTimeout(mediaRelease.current);
+    audio.current?.setSuspended(true);
+    setMediaActive(true);
+  }, []);
+  const endMedia = useCallback(() => {
+    window.clearTimeout(mediaRelease.current);
+    setMediaActive(false);
+    // Let a simultaneous route change select its new scene before ambience resumes.
+    mediaRelease.current = window.setTimeout(() => audio.current?.setSuspended(false), 0);
+  }, []);
   const navigate = useCallback((href, options = {}) => {
     if (pending.current) return;
     if (new URL(href, location.origin).pathname === location.pathname) return;
@@ -118,11 +131,11 @@ export default function NarrativeRuntime({ children }) {
     return () => media.revert();
   }, [pathname]);
 
-  return <NarrativeContext.Provider value={{ playSound, navigate, soundEnabled, enableSound, portalArrival }}>
+  return <NarrativeContext.Provider value={{ playSound, navigate, soundEnabled, enableSound, portalArrival, mediaActive, beginMedia, endMedia }}>
     {children}
     <div className="page-curtain" ref={curtain} aria-hidden="true"><span /><span /><span /></div>
     <StoryCursor />
-    <button className="story-sound" aria-pressed={soundEnabled} onClick={toggleSound} aria-label={soundEnabled ? "Silenciar sonido" : "Activar sonido"}>{soundEnabled ? "Sonido activo" : "Activar sonido"}</button>
-    {soundUnavailable && <p className="audio-unavailable" role="status">Sonido no disponible en este navegador.</p>}
+    {!mediaActive && <button className="story-sound" aria-pressed={soundEnabled} onClick={toggleSound} aria-label={soundEnabled ? "Silenciar sonido" : "Activar sonido"}>{soundEnabled ? "Sonido activo" : "Activar sonido"}</button>}
+    {!mediaActive && soundUnavailable && <p className="audio-unavailable" role="status">Sonido no disponible en este navegador.</p>}
   </NarrativeContext.Provider>;
 }

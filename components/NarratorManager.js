@@ -11,7 +11,7 @@ const NarratorContext = createContext(null);
 export const useNarrator = () => useContext(NarratorContext);
 
 export default function NarratorManager({ children }) {
-  const { soundEnabled, enableSound } = useNarrative();
+  const { soundEnabled, enableSound, mediaActive } = useNarrative();
   const pathname = usePathname();
   const [enabled, setEnabled] = useState(false);
   const [subtitle, setSubtitle] = useState("");
@@ -52,9 +52,10 @@ export default function NarratorManager({ children }) {
     last.current = entry; setSubtitle(entry.text); speak(entry);
   }, [speak]);
   useEffect(() => {
-    permission.current = enabled && soundEnabled;
+    permission.current = enabled && soundEnabled && !mediaActive;
+    if (mediaActive) last.current = null;
     if (permission.current) speak(last.current); else cancel();
-  }, [enabled, soundEnabled, cancel, speak]);
+  }, [enabled, soundEnabled, mediaActive, cancel, speak]);
   useEffect(() => {
     cancel(); last.current = null;
     const timer = window.setTimeout(() => setSubtitle(""), 0);
@@ -72,6 +73,6 @@ export default function NarratorManager({ children }) {
   const level = levelForPath(pathname);
   return <NarratorContext.Provider value={{ say, subtitle, enabled, unavailable }}>
     {children}
-    {level && (level.ready || DEBUG_UNLOCK_LEVELS) && <button className="narrator-seal" aria-pressed={enabled} aria-label={enabled ? "Desactivar narrador" : "Activar narrador"} onClick={toggle}>{enabled ? soundEnabled ? "Voz del ogro: sí" : "Voz en silencio" : "Voz del ogro: no"}</button>}
+    {!mediaActive && level && (level.ready || DEBUG_UNLOCK_LEVELS) && <button className="narrator-seal" aria-pressed={enabled} aria-label={enabled ? "Desactivar narrador" : "Activar narrador"} onClick={toggle}>{enabled ? soundEnabled ? "Voz del ogro: sí" : "Voz en silencio" : "Voz del ogro: no"}</button>}
   </NarratorContext.Provider>;
 }

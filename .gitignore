@@ -23,3 +23,8 @@ yarn-error.log*
 /.codex-qa/
 /.codex-dev.err.log
 /.codex-dev.out.log
+
+# Película fuente y fragmentos locales derivados
+/public/shrek_pelicula.mkv
+/public/video/fragments/*.mp4
+/public/video/fragments/*.vtt
