@@ -92,7 +92,6 @@ export default function FilmFragment({ fragment, continueTo, onNavigate }) {
         onEnded={() => setStatus("ended")}
         onError={() => { setSlow(false); setPlayBlocked(false); setStatus("error"); }}
       >
-        <track src={fragment.subtitles} kind="subtitles" srcLang="es" label="Español" default />
         Tu navegador no puede reproducir este fragmento. Podés continuar la experiencia desde los controles de salida.
       </video>
 

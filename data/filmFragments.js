@@ -1,5 +1,12 @@
 import { levels } from "./levels.js";
 
+// Public values are included by Next.js when the deployment is built.
+const FILM_BASE_URL = (process.env.NEXT_PUBLIC_FILM_BASE_URL || "").trim().replace(/\/+$/, "");
+export const filmMediaUrl = (filename, base = FILM_BASE_URL) => {
+  const prefix = base.trim().replace(/\/+$/, "") || "/video/fragments";
+  return `${prefix}/${encodeURIComponent(filename)}`;
+};
+
 const CUTS = [
   ["00:00:00", "00:11:51", 711],
   ["00:11:51", "00:23:43", 712],
@@ -19,8 +26,7 @@ export const filmFragments = Object.freeze(Object.fromEntries(levels.map((level,
     start,
     end,
     duration,
-    src: `/video/fragments/shrek-nivel-${number}.mp4`,
-    subtitles: `/video/fragments/shrek-nivel-${number}.es.vtt`,
+    src: filmMediaUrl(`shrek-nivel-${number}.mp4`),
   })];
 })));
 
