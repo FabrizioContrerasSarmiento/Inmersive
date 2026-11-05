@@ -6,7 +6,11 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { quizMovies } from "@/data/quizMovies";
 
-const MODEL_URL = "/quiz/fountain_of_benzaiten_and_world_women_statues.glb";
+const MODEL_PARTS = Object.freeze([
+  { url: "/quiz/fountain_of_benzaiten_and_world_women_statues.glb.part-01", bytes: 67108864 },
+  { url: "/quiz/fountain_of_benzaiten_and_world_women_statues.glb.part-02", bytes: 53525880 },
+]);
+const MODEL_SIZE = MODEL_PARTS.reduce((total, part) => total + part.bytes, 0);
 const POSTER_POSITIONS = [
   [-8.2, 4.1, 4.2],
   [-6.1, 6.2, -5.8],
@@ -290,27 +294,36 @@ export default function UniverseWorld({ activeQuiz, onModelError, onSelectMovie,
 
     async function loadModel() {
       try {
-        const response = await fetch(MODEL_URL, { signal: modelController.signal });
-        if (!response.ok) throw new Error(`No se pudo descargar el modelo (${response.status}).`);
-        const total = Number(response.headers.get("content-length")) || 120634744;
-        const reader = response.body?.getReader();
-        let buffer;
-        if (!reader) {
-          buffer = await response.arrayBuffer();
-        } else {
-          const bytes = new Uint8Array(total);
-          let offset = 0;
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (offset + value.length > bytes.length) throw new Error("El tamaño del modelo no coincide con la descarga.");
-            bytes.set(value, offset);
-            offset += value.length;
-            if (!disposed) setLoadProgress(Math.max(1, Math.min(99, Math.round(offset / total * 100))));
+        const modelBytes = new Uint8Array(MODEL_SIZE);
+        let modelOffset = 0;
+        for (const [partIndex, part] of MODEL_PARTS.entries()) {
+          const response = await fetch(part.url, { signal: modelController.signal });
+          if (!response.ok) throw new Error(`No se pudo descargar la parte ${partIndex + 1} del modelo (${response.status}).`);
+          const reader = response.body?.getReader();
+          let partOffset = 0;
+          if (!reader) {
+            const partBytes = new Uint8Array(await response.arrayBuffer());
+            if (partBytes.length !== part.bytes) throw new Error(`La parte ${partIndex + 1} del modelo está incompleta.`);
+            modelBytes.set(partBytes, modelOffset);
+            partOffset = partBytes.length;
+          } else {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (partOffset + value.length > part.bytes) throw new Error(`La parte ${partIndex + 1} excede el tamaño esperado.`);
+              modelBytes.set(value, modelOffset + partOffset);
+              partOffset += value.length;
+              if (!disposed) setLoadProgress(Math.max(1, Math.min(99, Math.round((modelOffset + partOffset) / MODEL_SIZE * 100))));
+            }
           }
-          buffer = offset === bytes.length ? bytes.buffer : bytes.slice(0, offset).buffer;
+          if (partOffset !== part.bytes) throw new Error(`La parte ${partIndex + 1} del modelo está incompleta.`);
+          modelOffset += part.bytes;
         }
-        modelLoaded(await loader.parseAsync(buffer, ""));
+        const header = new DataView(modelBytes.buffer, 0, 12);
+        if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== MODEL_SIZE) {
+          throw new Error("El archivo reconstruido no es un GLB válido.");
+        }
+        modelLoaded(await loader.parseAsync(modelBytes.buffer, ""));
       } catch (error) {
         modelFailed(error);
       }

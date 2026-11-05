@@ -62,7 +62,7 @@ export default function UniverseExperience() {
       {fallback2d ? <UniverseFallback posterStates={posterStates} onSelectMovie={openMovie} /> : <UniverseWorld
         key={worldKey}
         activeQuiz={Boolean(activeMovie)}
-        onModelError={() => {}}
+        onModelError={() => setFallback2d(true)}
         onSelectMovie={openMovie}
         onWebGLUnavailable={() => setFallback2d(true)}
         posterStates={posterStates}

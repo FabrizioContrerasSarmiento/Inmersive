@@ -14,7 +14,7 @@ export default function UniverseFallback({ onSelectMovie, posterStates }) {
     <div>
       <small>VERSIÓN ACCESIBLE 2D</small>
       <h2 id="fallback-title">Las películas del reino</h2>
-      <p>WebGL no está disponible, pero todos los quizzes siguen funcionando.</p>
+      <p>El mundo 3D no pudo iniciarse, pero todos los quizzes siguen funcionando.</p>
     </div>
     <ul>
       {quizMovies.map((movie) => <li key={movie.id} data-state={posterStates[movie.id].status}>

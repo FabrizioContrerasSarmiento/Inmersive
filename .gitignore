@@ -31,3 +31,6 @@ yarn-error.log*
 /public/shrek_pelicula.mkv
 /public/video/fragments/*.mp4
 /public/video/fragments/*.vtt
+
+# Fuente local del mundo 3D; producción reconstruye las dos partes versionadas.
+/public/quiz/fountain_of_benzaiten_and_world_women_statues.glb
