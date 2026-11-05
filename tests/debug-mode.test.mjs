@@ -4,16 +4,19 @@ import { spawnSync } from 'node:child_process';
 import { emptyProgress, completeProgress } from '../lib/progressModel.js';
 import { emptyDebugProgress, normalizeDebugProgress, completeDebugProgress, checkpointDebugProgress } from '../lib/debugProgress.js';
 
-test('the public flag opens all seven destinations only when its value is exactly true', () => {
+test('the presentation flag opens all seven destinations and false restores progression', () => {
   const script = "import { levels, canVisitLevel } from './data/levels.js'; console.log(JSON.stringify(levels.filter(level => canVisitLevel(level.id, [])).map(level => level.id)))";
   for (const [value, expected] of [
     ['true', ['luciernagas', 'pantano', 'bosque', 'guardias', 'duloc', 'torre', 'castillo']],
     ['false', ['luciernagas']],
-    ['', ['luciernagas']],
+    [undefined, ['luciernagas']],
   ]) {
+    const env = { ...process.env };
+    if (value === undefined) delete env.NEXT_PUBLIC_DEBUG_UNLOCK_LEVELS;
+    else env.NEXT_PUBLIC_DEBUG_UNLOCK_LEVELS = value;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
       cwd: process.cwd(),
-      env: { ...process.env, NEXT_PUBLIC_DEBUG_UNLOCK_LEVELS: value },
+      env,
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
