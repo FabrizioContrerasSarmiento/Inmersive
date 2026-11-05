@@ -58,6 +58,24 @@ Uncial Antiqua: títulos, libro y palabras mágicas. IM Fell English: relato y p
 
 Inspirado en el universo de Shrek, de DreamWorks Animation, con finalidad académica. Geometrías, texturas procedurales, sonidos e interfaz propios. No se utilizan imágenes, audio ni modelos extraídos de la película.
 
+## Declaración de uso de inteligencia artificial — TP6: “Shrek: Las páginas perdidas”
+
+Para desarrollar este proyecto utilicé herramientas de inteligencia artificial generativa en distintas etapas: la búsqueda y organización de ideas, la construcción de la narrativa, la generación de imágenes, la programación y la resolución de problemas técnicos. Las herramientas utilizadas fueron ChatGPT, la generación de imágenes integrada en ChatGPT y Codex con modelos como Astra para trabajar sobre el código.
+
+Al principio, usé la IA para explorar cómo transformar la temática de Shrek en una experiencia web interactiva. A través de distintas conversaciones fui definiendo el concepto de un libro con páginas perdidas, un mapa con lugares para recorrer y desafíos conectados con la historia. Las propuestas se revisaron y modificaron según mis decisiones, las pruebas del proyecto y las devoluciones del docente.
+
+En la parte narrativa, la IA colaboró con la elaboración del conflicto central: alguien está alterando el cuento para presentar a Shrek como el villano y convertir a Farquaad en el héroe. También ayudó a redactar los relatos que conectan los siete niveles y a organizar las revelaciones para que la historia avance durante el recorrido. Estos textos se fueron ajustando para relacionar las acciones del jugador con las páginas recuperadas, los personajes y el desenlace.
+
+Para la parte visual, utilicé generación de imágenes para crear ilustraciones del cuento, escenarios y páginas narrativas. Trabajé mediante prompts que indicaban la composición, los personajes, los colores, la ubicación del texto y los espacios que debían quedar disponibles para incorporar elementos interactivos. Realicé varias iteraciones para corregir resultados, mantener una estética coherente y mejorar la legibilidad. Las siete páginas narrativas corresponden a las luciérnagas, la aguja y la cebolla, el bosque, los guardias de Duloc, el código real, la torre del dragón y el espejo final.
+
+En programación, la participación de la IA incluyó tanto explicaciones y sugerencias como la generación y modificación de partes del código. Utilicé Codex para trabajar sobre componentes, navegación, estados, mecánicas, animaciones y presentación visual. También recurrí a estas herramientas para plantear mejoras en las transiciones, la integración de modelos 3D, el audio, el progreso y la persistencia con Firebase. Se realizaron consultas sobre errores, ejecución local, variables de entorno, Git, GitHub y publicación del proyecto.
+
+La IA también intervino en la exploración de alternativas para los juegos. Entre ellas, el reemplazo del desafío de las capas de cebolla por la búsqueda de una aguja en un pajar y la transformación del Bosque de los Caminos Falsos en una experiencia rítmica con teclado y controles táctiles. Otras consultas abordaron el espacio Universo Shrek, las preguntas del quiz, los fragmentos audiovisuales y las propuestas de temporización y clasificación por nivel.
+
+Los modelos 3D descargados de Sketchfab son recursos externos, con autorías y licencias propias. Lo mismo ocurre con los fragmentos de película y otros materiales preexistentes incorporados al proyecto. Las imágenes generadas y la historia desarrollada para esta experiencia utilizan personajes y elementos del universo de Shrek; no se presentan como una creación original de esos personajes ni como una producción oficial.
+
+Mi participación consistió en definir la dirección del proyecto, formular los pedidos, seleccionar y organizar los recursos, evaluar las propuestas, probar las interacciones y solicitar correcciones. El proceso incluyó resultados que necesitaron ajustes y decisiones que cambiaron durante el desarrollo. Esta declaración reconoce una participación amplia de la IA, tanto creativa como técnica, y distingue ese aporte de los recursos externos y de las decisiones tomadas por mí para construir la experiencia final.
+
 ## Configuración de Firebase
 
 1. Crear un proyecto y una Web App en Firebase Console.
