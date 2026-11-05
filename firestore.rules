@@ -1,22 +1,220 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /progress/{userId} {
-      allow read, delete: if request.auth != null
-        && request.auth.uid == userId;
-
-      allow create, update: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.userId == request.auth.uid;
+    function owns(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    match /users/{userId} {
-      allow read: if request.auth != null
-        && request.auth.uid == userId;
+    function validCheckpoint(checkpoints, levelId, maximum) {
+      return !(levelId in checkpoints)
+        || (checkpoints[levelId] is int
+          && checkpoints[levelId] >= 1
+          && checkpoints[levelId] <= maximum);
+    }
 
-      allow create, update: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.userId == request.auth.uid;
+    function validGameState(data) {
+      return data.keys().hasAll([
+          'schemaVersion', 'gameId', 'completedLevels', 'pieces', 'checkpoints',
+          'decisions', 'book', 'resetAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schemaVersion', 'gameId', 'completedLevels', 'pieces', 'checkpoints',
+          'decisions', 'book', 'resetAt', 'updatedAt'
+        ])
+        && data.schemaVersion == 4
+        && data.gameId is string
+        && data.gameId.size() > 0
+        && data.gameId.size() <= 80
+        && data.completedLevels is list
+        && data.completedLevels.size() <= 7
+        && data.completedLevels.size() == data.completedLevels.toSet().size()
+        && data.completedLevels.toSet().hasOnly([
+          'luciernagas', 'pantano', 'bosque', 'guardias', 'duloc', 'torre', 'castillo'
+        ])
+        && data.pieces is list
+        && data.pieces.size() <= 3
+        && data.pieces.size() == data.pieces.toSet().size()
+        && data.pieces.toSet().hasOnly([
+          'cebolla-encantada', 'pergamino-real', 'fragmento-espejo-magico'
+        ])
+        && data.checkpoints is map
+        && data.checkpoints.keys().hasOnly([
+          'luciernagas', 'pantano', 'bosque', 'guardias', 'duloc', 'torre', 'castillo'
+        ])
+        && validCheckpoint(data.checkpoints, 'luciernagas', 2)
+        && validCheckpoint(data.checkpoints, 'pantano', 2)
+        && validCheckpoint(data.checkpoints, 'bosque', 2)
+        && validCheckpoint(data.checkpoints, 'guardias', 2)
+        && validCheckpoint(data.checkpoints, 'duloc', 2)
+        && validCheckpoint(data.checkpoints, 'torre', 2)
+        && validCheckpoint(data.checkpoints, 'castillo', 2)
+        && data.decisions is map
+        && data.decisions.keys().hasOnly([])
+        && data.book is map
+        && data.book.keys().hasAll(['startAtCover', 'initialFilmSeen'])
+        && data.book.keys().hasOnly(['startAtCover', 'initialFilmSeen'])
+        && data.book.startAtCover is bool
+        && data.book.initialFilmSeen is bool
+        && data.resetAt is int
+        && data.resetAt >= 0
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function validQuizMovie(movieId) {
+      return movieId in [
+        'shrek', 'shrek-2', 'shrek-tercero', 'shrek-para-siempre',
+        'gato-con-botas', 'gato-ultimo-deseo'
+      ];
+    }
+
+    function validQuizQuestionIds(movieId, answers) {
+      return (movieId == 'shrek'
+          && answers.keys().hasOnly(['shrek-q1', 'shrek-q2', 'shrek-q3', 'shrek-q4', 'shrek-q5']))
+        || (movieId == 'shrek-2'
+          && answers.keys().hasOnly(['shrek2-q1', 'shrek2-q2', 'shrek2-q3', 'shrek2-q4', 'shrek2-q5']))
+        || (movieId == 'shrek-tercero'
+          && answers.keys().hasOnly(['shrek3-q1', 'shrek3-q2', 'shrek3-q3', 'shrek3-q4', 'shrek3-q5']))
+        || (movieId == 'shrek-para-siempre'
+          && answers.keys().hasOnly(['shrek4-q1', 'shrek4-q2', 'shrek4-q3', 'shrek4-q4', 'shrek4-q5']))
+        || (movieId == 'gato-con-botas'
+          && answers.keys().hasOnly(['puss1-q1', 'puss1-q2', 'puss1-q3', 'puss1-q4', 'puss1-q5']))
+        || (movieId == 'gato-ultimo-deseo'
+          && answers.keys().hasOnly(['puss2-q1', 'puss2-q2', 'puss2-q3', 'puss2-q4', 'puss2-q5']));
+    }
+
+    function isCorrect(answers, questionId, optionId) {
+      return questionId in answers && answers[questionId] == optionId;
+    }
+
+    function shrekScore(answers) {
+      return (isCorrect(answers, 'shrek-q1', 'a') ? 1 : 0)
+        + (isCorrect(answers, 'shrek-q2', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'shrek-q3', 'c') ? 1 : 0)
+        + (isCorrect(answers, 'shrek-q4', 'd') ? 1 : 0)
+        + (isCorrect(answers, 'shrek-q5', 'a') ? 1 : 0);
+    }
+
+    function shrek2Score(answers) {
+      return (isCorrect(answers, 'shrek2-q1', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'shrek2-q2', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'shrek2-q3', 'c') ? 1 : 0)
+        + (isCorrect(answers, 'shrek2-q4', 'a') ? 1 : 0)
+        + (isCorrect(answers, 'shrek2-q5', 'd') ? 1 : 0);
+    }
+
+    function shrek3Score(answers) {
+      return (isCorrect(answers, 'shrek3-q1', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'shrek3-q2', 'a') ? 1 : 0)
+        + (isCorrect(answers, 'shrek3-q3', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'shrek3-q4', 'c') ? 1 : 0)
+        + (isCorrect(answers, 'shrek3-q5', 'b') ? 1 : 0);
+    }
+
+    function shrek4Score(answers) {
+      return (isCorrect(answers, 'shrek4-q1', 'a') ? 1 : 0)
+        + (isCorrect(answers, 'shrek4-q2', 'c') ? 1 : 0)
+        + (isCorrect(answers, 'shrek4-q3', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'shrek4-q4', 'a') ? 1 : 0)
+        + (isCorrect(answers, 'shrek4-q5', 'd') ? 1 : 0);
+    }
+
+    function pussScore(answers) {
+      return (isCorrect(answers, 'puss1-q1', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'puss1-q2', 'a') ? 1 : 0)
+        + (isCorrect(answers, 'puss1-q3', 'a') ? 1 : 0)
+        + (isCorrect(answers, 'puss1-q4', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'puss1-q5', 'c') ? 1 : 0);
+    }
+
+    function lastWishScore(answers) {
+      return (isCorrect(answers, 'puss2-q1', 'd') ? 1 : 0)
+        + (isCorrect(answers, 'puss2-q2', 'a') ? 1 : 0)
+        + (isCorrect(answers, 'puss2-q3', 'b') ? 1 : 0)
+        + (isCorrect(answers, 'puss2-q4', 'c') ? 1 : 0)
+        + (isCorrect(answers, 'puss2-q5', 'a') ? 1 : 0);
+    }
+
+    function quizScore(movieId, answers) {
+      return movieId == 'shrek' ? shrekScore(answers)
+        : movieId == 'shrek-2' ? shrek2Score(answers)
+        : movieId == 'shrek-tercero' ? shrek3Score(answers)
+        : movieId == 'shrek-para-siempre' ? shrek4Score(answers)
+        : movieId == 'gato-con-botas' ? pussScore(answers)
+        : movieId == 'gato-ultimo-deseo' ? lastWishScore(answers)
+        : -1;
+    }
+
+    function validQuizProgress(data, movieId) {
+      return data.keys().hasAll([
+          'schemaVersion', 'questionVersion', 'movieId', 'attemptId', 'answers',
+          'status', 'score', 'bestScore', 'revision', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schemaVersion', 'questionVersion', 'movieId', 'attemptId', 'answers',
+          'status', 'score', 'bestScore', 'revision', 'updatedAt'
+        ])
+        && validQuizMovie(movieId)
+        && data.schemaVersion == 1
+        && data.questionVersion == 'universo-shrek-v1'
+        && data.movieId == movieId
+        && data.attemptId is string
+        && data.attemptId.size() > 0
+        && data.attemptId.size() <= 80
+        && data.answers is map
+        && data.answers.size() <= 5
+        && validQuizQuestionIds(movieId, data.answers)
+        && data.answers.values().toSet().hasOnly(['a', 'b', 'c', 'd'])
+        && data.status in ['in-progress', 'completed']
+        && data.status == (data.answers.size() == 5 ? 'completed' : 'in-progress')
+        && data.score is int
+        && data.score == quizScore(movieId, data.answers)
+        && data.bestScore is int
+        && data.bestScore >= data.score
+        && data.bestScore <= 5
+        && data.revision is int
+        && data.revision >= 1
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/gameState/{documentId} {
+      allow get, list: if owns(userId) && documentId == 'main';
+      allow create, update: if owns(userId)
+        && documentId == 'main'
+        && validGameState(request.resource.data);
+      allow delete: if owns(userId) && documentId == 'main';
+    }
+
+    match /users/{userId}/quizProgress/{movieId} {
+      allow get: if owns(userId) && validQuizMovie(movieId);
+      allow list: if owns(userId);
+      allow create: if owns(userId) && validQuizProgress(request.resource.data, movieId);
+      allow update: if owns(userId)
+        && validQuizProgress(request.resource.data, movieId)
+        && request.resource.data.revision > resource.data.revision
+        && request.resource.data.bestScore >= resource.data.bestScore
+        && (
+          (request.resource.data.attemptId == resource.data.attemptId
+            && request.resource.data.answers.diff(resource.data.answers).removedKeys().size() == 0
+            && request.resource.data.answers.diff(resource.data.answers).affectedKeys().size()
+              == request.resource.data.answers.size() - resource.data.answers.size()
+            && (request.resource.data.answers.size() > resource.data.answers.size()
+              || request.resource.data.bestScore > resource.data.bestScore))
+          || (request.resource.data.attemptId != resource.data.attemptId
+            && (resource.data.status == 'completed'
+              || request.resource.data.answers.size() >= resource.data.answers.size())
+            && request.resource.data.bestScore >= resource.data.score)
+        );
+    }
+
+    // Compatibilidad de solo lectura para migrar la integración anterior.
+    match /progress/{userId} {
+      allow get: if owns(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

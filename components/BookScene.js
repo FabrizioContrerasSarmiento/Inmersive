@@ -77,7 +77,7 @@ function makeHotspotMaterial() {
   });
 }
 
-export default function BookScene({ onOpened, recoveredCount = 0, reader = false, startClosed = false, initialSpread = 0 }) {
+export default function BookScene({ onOpened, recoveredCount = 0, reader = false, startClosed = false, initialSpread = 0, mapDestination = "/mapa" }) {
   const mountRef = useRef(null);
   const controllerRef = useRef(null);
   const onOpenedRef = useRef(onOpened);
@@ -99,8 +99,10 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
   const [renderError, setRenderError] = useState(false);
   const { navigate, playSound } = useNarrative();
   const playRef = useRef(playSound), navigateRef = useRef(navigate);
+  const mapDestinationRef = useRef(mapDestination);
 
   useEffect(() => { playRef.current = playSound; navigateRef.current = navigate; }, [playSound, navigate]);
+  useEffect(() => { mapDestinationRef.current = mapDestination; }, [mapDestination]);
   useEffect(() => { onOpenedRef.current = onOpened; }, [onOpened]);
 
   useEffect(() => {
@@ -262,7 +264,7 @@ export default function BookScene({ onOpened, recoveredCount = 0, reader = false
     function activate(action) {
       if (turn || disposed) return;
       if (action === "enter") { if (reader) startTurn(1); else navigateRef.current("/prologo"); }
-      if (action === "map") navigateRef.current("/mapa");
+      if (action === "map") navigateRef.current(mapDestinationRef.current);
     }
     function highlight(action, active) { if (turn) return; hoveredAction = active ? action : ""; canvas.style.cursor = active ? "pointer" : "default"; canvas.dataset.cursor = active ? "VIAJAR" : ""; schedule(); }
     function requestOpen() {

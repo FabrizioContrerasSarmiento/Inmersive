@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { chapters } from "@/data/chapters";
 import { useProgress } from "@/hooks/useProgress";
+import { useAuth } from "@/components/AuthProvider";
 import AuthPanel from "@/components/AuthPanel";
 import RewardParchment from "@/components/levels/RewardParchment";
 import { levelById } from "@/data/levels";
@@ -38,14 +39,21 @@ export default function Experience({ initialChapterId = null, view = "portada" }
   const [award, setAward] = useState(null);
   const completionRef = useRef(false);
   const [leaf, setLeaf] = useState(0);
-  const { authError, authLoading, authUser, continueAsGuest, discovered, mapCompletedLevels, canEnterLevel, adventureComplete, completeLevel, checkpoints, saveCheckpoint, storageAvailable, firebaseConfigured, ready, resetExperience, signInWithGoogle, startAtCover, submitEmail, syncState } = useProgress();
+  const { authError, cancelExistingAccount, clearAuthError, firebaseConfigured, linkGoogle, loading: authLoading, pendingExisting, ready: authReady, resetPassword, signOutAccount, submitEmail, user: authUser } = useAuth();
+  const { confirmAccountMerge, discovered, dismissLegacyProgress, hasGuestProgress, hasPendingWrites, importLegacyProgress, initialFilmSeen, legacyProgressAvailable, mapCompletedLevels, canEnterLevel, adventureComplete, completeLevel, checkpoints, retrySync, saveCheckpoint, storageAvailable, ready, resetExperience, startAtCover, syncState } = useProgress();
   const level = levelById(initialChapterId);
   const currentView = level ? "chapter" : view;
   const complete = adventureComplete;
   const blockedRoute = (currentView === "chapter" && !canEnterLevel(level.id) && !celebrating) || (currentView === "final" && !complete);
-  const checkingCloud = !DEBUG_UNLOCK_LEVELS && firebaseConfigured && syncState === "connecting";
+  const checkingCloud = !DEBUG_UNLOCK_LEVELS && firebaseConfigured && (!authReady || syncState === "connecting");
   const selected = chapters[leaf];
   const showStoryChrome = !["portada", "prologo", "mapa"].includes(currentView);
+  const closeAuth = useCallback(() => {
+    cancelExistingAccount();
+    clearAuthError();
+    setAuthOpen(false);
+  }, [cancelExistingAccount, clearAuthError]);
+  const openAuth = useCallback(() => { clearAuthError(); setAuthOpen(true); }, [clearAuthError]);
 
   useEffect(() => {
     if (ready && blockedRoute && !checkingCloud && !resetting) router.replace("/mapa");
@@ -87,8 +95,8 @@ export default function Experience({ initialChapterId = null, view = "portada" }
       {DEBUG_UNLOCK_LEVELS && <span className="debug-test-mark" role="status">MODO DE PRUEBA</span>}
       {showStoryChrome && <>
         <Link className="margin-link return-map" href={currentView === "mapa" ? "/" : "/mapa"}>{currentView === "mapa" ? "← Cerrar el atlas" : "← Volver al mapa"}</Link>
-        <span className="save-mark" title={DEBUG_UNLOCK_LEVELS ? "Esta prueba se guarda sólo en esta pestaña" : syncState === "cloud" ? "Progreso guardado en la nube" : "Progreso guardado en este dispositivo"}>{DEBUG_UNLOCK_LEVELS ? "◇ Prueba en esta pestaña" : syncState === "cloud" ? "✧ Memoria del reino" : "◇ Memoria local"}</span>
-        {firebaseConfigured && <button className="traveler-seal" onClick={() => setAuthOpen(true)} aria-label={`Registro de viajeros: ${authUser?.displayName || authUser?.email || "invitado"}`}>Tu sello</button>}
+        <span className="save-mark" title={DEBUG_UNLOCK_LEVELS ? "Esta prueba se guarda solo en esta pestaña" : syncState === "saved" ? "Progreso guardado en la nube" : syncState === "saving" ? "Guardando progreso" : "Progreso guardado en este dispositivo"}>{DEBUG_UNLOCK_LEVELS ? "◇ Prueba en esta pestaña" : syncState === "saved" ? "✧ Memoria del reino" : syncState === "saving" ? "✦ Guardando…" : "◇ Memoria local"}</span>
+        {firebaseConfigured && <button className="traveler-seal" onClick={openAuth} aria-label={`Registro de viajeros: ${authUser?.displayName || authUser?.email || "invitado"}`}>Tu sello</button>}
       </>}
 
       {currentView === "portada" && <section className="threshold" aria-label="Shrek: Las páginas perdidas">
@@ -96,9 +104,20 @@ export default function Experience({ initialChapterId = null, view = "portada" }
         <BookScene onOpened={setBookOpened} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />
       </section>}
 
-      {currentView === "prologo" && <BookScene reader startClosed={startAtCover} initialSpread={startAtCover ? 0 : 1} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />}
+      {currentView === "prologo" && <BookScene reader startClosed={startAtCover} initialSpread={startAtCover ? 0 : 1} mapDestination={initialFilmSeen ? "/mapa" : "/pelicula"} recoveredCount={chapters.filter((item) => discovered.has(item.clueId)).length} />}
 
-      {currentView === "mapa" && <RealmMap completedLevels={mapCompletedLevels} />}
+      {currentView === "mapa" && <RealmMap
+        accountName={authUser?.displayName || authUser?.email || "Viajero"}
+        completedLevels={mapCompletedLevels}
+        firebaseConfigured={firebaseConfigured}
+        isAnonymous={!authUser || authUser.isAnonymous}
+        legacyProgressAvailable={legacyProgressAvailable}
+        onDismissLegacy={dismissLegacyProgress}
+        onImportLegacy={importLegacyProgress}
+        onOpenAccount={openAuth}
+        onRetrySync={retrySync}
+        syncState={syncState}
+      />}
 
       {currentView === "chapter" && (() => {
         const Trial = { pantano: OnionLevel, bosque: ForestLevel, guardias: GuardLevel, duloc: RoyalCodeLevel, torre: TowerLevel, castillo: MirrorLevel }[level.id] || FireflyLevel;
@@ -122,7 +141,22 @@ export default function Experience({ initialChapterId = null, view = "portada" }
       {currentView === "final" && <FinalScene onRestart={handleReset} resetting={resetting} resetError={resetError} />}
       {award && <RewardParchment levelId={award.levelId} continueTo={award.continueTo} onContinue={navigate} />}
       {!storageAvailable && <p className="storage-warning" role="status">El navegador no permite guardar aquí. Mantené esta pestaña abierta para conservar tu avance.</p>}
-      {authOpen && <AuthPanel authError={authError} authLoading={authLoading} onClose={() => setAuthOpen(false)} onContinueAsGuest={continueAsGuest} onGoogle={signInWithGoogle} onSubmitEmail={submitEmail} user={authUser} />}
+      {authOpen && <AuthPanel
+        authError={authError}
+        authLoading={authLoading}
+        firebaseConfigured={firebaseConfigured}
+        hasGuestProgress={hasGuestProgress}
+        hasPendingWrites={hasPendingWrites}
+        onCancelExisting={cancelExistingAccount}
+        onClose={closeAuth}
+        onConfirmExisting={confirmAccountMerge}
+        onGoogle={linkGoogle}
+        onResetPassword={resetPassword}
+        onSignOut={signOutAccount}
+        onSubmitEmail={submitEmail}
+        pendingExisting={pendingExisting}
+        user={authUser}
+      />}
     </main>
   );
 }

@@ -59,13 +59,19 @@ export default function StoryDancer({ page, paused, step, onStep, onReady }) {
         mixer?.update(dt);
         const beat = time * (live.current.step % 2 ? 6.8 : 4.4);
         joints.forEach(({ bone, axis, amplitude, base }, i) => { bone.rotation.copy(base); bone.rotation[axis] += Math.sin(beat + (i % 2) * .7) * amplitude; });
-        holder.position.y = joints.length ? Math.abs(Math.sin(beat)) * .035 : 0;
+        // Every imported character shares this body-level dance. Some GLBs have
+        // no skeleton, so the holder supplies the bounce, sway and side step;
+        // rigged characters keep their bone or native clip animation on top.
+        holder.position.x = Math.sin(beat * .5) * .055;
+        holder.position.y = Math.abs(Math.sin(beat)) * .04;
+        holder.rotation.z = Math.sin(beat * .5) * .055;
+        holder.rotation.y = Math.sin(beat * .25) * .035;
       }
       renderer.render(scene, camera);
     }
     const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
     function tap(event) {
-      if (!model || page.rig === 'static') return;
+      if (!model) return;
       const r = canvas.getBoundingClientRect(); pointer.set((event.clientX-r.left)/r.width*2-1, -(event.clientY-r.top)/r.height*2+1); ray.setFromCamera(pointer,camera);
       if (ray.intersectObject(model,true).length) live.current.onStep();
     }

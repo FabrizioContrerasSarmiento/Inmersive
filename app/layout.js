@@ -2,6 +2,7 @@ import "./globals.css";
 import { Uncial_Antiqua, IM_Fell_English, Marcellus_SC } from "next/font/google";
 import NarratorManager from "@/components/NarratorManager";
 import NarrativeRuntime from "@/components/NarrativeRuntime";
+import AuthProvider from "@/components/AuthProvider";
 import { ProgressProvider } from "@/hooks/useProgress";
 
 const uncial = Uncial_Antiqua({ weight: "400", subsets: ["latin"], variable: "--font-uncial", display: "swap" });
@@ -16,7 +17,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="es" className={`${uncial.variable} ${fell.variable} ${marcellus.variable}`}>
-      <body><ProgressProvider><NarrativeRuntime><NarratorManager>{children}</NarratorManager></NarrativeRuntime></ProgressProvider></body>
+      <body><AuthProvider><ProgressProvider><NarrativeRuntime><NarratorManager>{children}</NarratorManager></NarrativeRuntime></ProgressProvider></AuthProvider></body>
     </html>
   );
 }

@@ -53,10 +53,10 @@ export default function RewardParchment({ levelId, continueTo = '/mapa', onConti
     </div>
     <nav className="story-reward-controls" aria-label="Controles de la página narrativa">
       <button className="ink-action" onClick={() => { setZoom(z => !z); requestAnimationFrame(() => { const viewport = paper.current?.parentElement; if (viewport) { viewport.scrollLeft = zoom ? 0 : viewport.scrollWidth - viewport.clientWidth; viewport.scrollTop = 0; } }); }} aria-pressed={zoom}>{zoom ? 'Ver página completa' : 'Ampliar lectura'}</button>
-      {page.rig !== 'static' && <><button className="ink-action" onClick={changeStep}>Otro paso · {page.character}</button><button className="ink-action" onClick={() => setPaused(p => !p)} aria-pressed={paused}>{paused ? 'Reanudar baile' : 'Pausar baile'}</button></>}
+      <button className="ink-action" onClick={changeStep}>Otro paso · {page.character}</button><button className="ink-action" onClick={() => setPaused(p => !p)} aria-pressed={paused}>{paused ? 'Reanudar baile' : 'Pausar baile'}</button>
       <button ref={continueButton} className="paper-tag" onClick={() => { if (!used.current) { used.current = true; if (fragment) setShowFilm(true); else onContinue(continueTo); } }}>Continuar →</button>
     </nav>
-    <p className="story-reward-note">{page.rig === 'static' ? `${page.character} acompaña esta página.` : 'Tocá al personaje o elegí «Otro paso». Con movimiento reducido, conserva su pose.'}</p>
+    <p className="story-reward-note">Tocá al personaje o elegí «Otro paso». Con movimiento reducido, conserva su pose.</p>
     </>}
   </div>;
 }

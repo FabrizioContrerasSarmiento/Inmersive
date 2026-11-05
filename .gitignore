@@ -23,6 +23,9 @@ yarn-error.log*
 /.codex-qa/
 /.codex-dev.err.log
 /.codex-dev.out.log
+/firebase-debug.log
+/firestore-debug.log
+/ui-debug.log
 
 # Película fuente y fragmentos locales derivados
 /public/shrek_pelicula.mkv
