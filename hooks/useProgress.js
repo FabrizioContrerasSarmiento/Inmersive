@@ -14,6 +14,7 @@ import {
   mergeTransferredProgress,
   markInitialFilmSeen,
   normalizeProgress,
+  pendingTransferProgress,
   progressToGameState,
 } from "@/lib/progressModel";
 import {
@@ -155,7 +156,7 @@ function useProgressState() {
       });
     }
 
-    const transfer = userUid && transferRef.current?.sourceUid !== uid ? transferRef.current.progress : null;
+    const transfer = pendingTransferProgress(transferRef.current, userUid, uid);
     if (transfer) transferRef.current = null;
     progressRef.current = local;
     queueMicrotask(() => {

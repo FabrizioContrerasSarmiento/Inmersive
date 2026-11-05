@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { completeProgress, emptyProgress, gameStateToProgress, markInitialFilmSeen, mergeProgress, mergeTransferredProgress, progressToGameState } from '../lib/progressModel.js';
+import { completeProgress, emptyProgress, gameStateToProgress, markInitialFilmSeen, mergeProgress, mergeTransferredProgress, pendingTransferProgress, progressToGameState } from '../lib/progressModel.js';
 import { finishLegacyMigration, localIndexKey, localProgressKey, readLegacyProgress, readScopedProgress, writeScopedProgress } from '../lib/progressStorage.js';
 
 class MemoryStorage {
@@ -54,6 +54,14 @@ test('una transferencia confirmada une logros sin cambiar el identificador de la
   assert.equal(merged.gameId, 'account-game');
   assert.deepEqual(merged.completedLevels, ['luciernagas', 'pantano']);
   assert.equal(merged.initialFilmSeen, true);
+});
+
+test('iniciar una sesiÃ³n sin transferencia pendiente no intenta leer progreso de null', () => {
+  const guest = completeProgress(emptyProgress(), 'luciernagas');
+  assert.equal(pendingTransferProgress(null, 'account-uid', 'account-uid'), null);
+  assert.equal(pendingTransferProgress({ sourceUid: 'account-uid', progress: guest }, 'account-uid', 'account-uid'), null);
+  assert.equal(pendingTransferProgress({ sourceUid: 'guest-uid', progress: guest }, null, 'account-uid'), null);
+  assert.equal(pendingTransferProgress({ sourceUid: 'guest-uid', progress: guest }, 'account-uid', 'account-uid'), guest);
 });
 
 test('un dispositivo nuevo conserva desde la nube que la escena inicial ya fue vista', () => {
